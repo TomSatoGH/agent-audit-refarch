@@ -1583,25 +1583,30 @@
       benefit of running code, which may serve as evidence of valuable
       experimentation and feedback that have made the implemented protocols
       more mature."</t>
-      <!-- TODO before posting: list only what exists on the posting date.
-           Candidates: (1) the author's reference verifier and test vectors,
-           if published; (2) audit-example.ts, describing it as covering a
-           subset of -01; (3) the EAGF evaluator, only with David Luna's
-           agreement and only for points it actually implements. -->
+      <!-- Before posting: confirm the repository is public and the vectors
+           pass at the posted commit.  Add an entry for the EAGF evaluator
+           only with David Luna's agreement, and only for what it implements. -->
       <section anchor="impl-reference">
         <name>Reference Verifier and Test Vectors</name>
         <dl newline="false" spacing="normal">
-          <dt>Organization:</dt><dd>[TBD]</dd>
-          <dt>Description:</dt><dd>[TBD: record schemas for Authorization
-          Transition, dispatched-attempt, and observed-effect entries; a
-          verifier that recomputes the total consumed against a Cumulative
-          Bound from records (<xref target="authstate"/>); test vectors in
-          canonical JSON.]</dd>
-          <dt>Level of maturity:</dt><dd>[TBD]</dd>
-          <dt>Coverage:</dt><dd>[TBD]</dd>
-          <dt>Licensing:</dt><dd>[TBD]</dd>
+          <dt>Organization:</dt><dd>The author of this document.</dd>
+          <dt>Implementation:</dt><dd><eref target="https://github.com/TomSatoGH/agent-audit-refarch/tree/main/verifier"/></dd>
+          <dt>Description:</dt><dd>A dependency-free verifier that recomputes
+          the total consumed against a Cumulative Bound from recorded
+          Authorization Transitions, dispatched attempts and observed effects,
+          and reports status at dispatch and Accountable Role withdrawal
+          (<xref target="authstate"/>).  Eleven test vectors in JSON, each
+          with the SHA-256 digest of its canonical (JCS) form and the results
+          a conforming verifier reaches, so that implementations in other
+          languages can compare results.</dd>
+          <dt>Level of maturity:</dt><dd>Prototype.  The record encoding is
+          illustrative; this document does not define one.</dd>
+          <dt>Coverage:</dt><dd><xref target="authstate"/> only: Cumulative
+          Bounds, automatic reissue, status at dispatch, and Accountable Role
+          withdrawal.</dd>
+          <dt>Licensing:</dt><dd>BSD-3-Clause.</dd>
           <dt>Contact:</dt><dd>Tom Sato (tomsato@myauberge.jp)</dd>
-          <dt>Last updated:</dt><dd>[TBD]</dd>
+          <dt>Last updated:</dt><dd>December 2026</dd>
         </dl>
       </section>
     </section>
