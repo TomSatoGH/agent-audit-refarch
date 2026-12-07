@@ -1,0 +1,82 @@
+{
+  "id": "03-unconfirmed-attempt-counts",
+  "description": "An attempt with no observed effect keeps counting, even after its confirmation window.",
+  "draft_section": "4.1.1",
+  "records": [
+    {
+      "type": "authority",
+      "id": "g1",
+      "parent": null,
+      "issued_by": "principal",
+      "at": "2026-12-08T09:00:00Z",
+      "bound": {
+        "unit": "count",
+        "limit": 2
+      }
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x1",
+      "authority": "g1",
+      "at": "2026-12-08T09:01:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:01:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x1",
+      "outcome": "effect",
+      "at": "2026-12-08T09:02:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x2",
+      "authority": "g1",
+      "at": "2026-12-08T09:03:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:03:00Z"
+      }
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x3",
+      "authority": "g1",
+      "at": "2026-12-08T09:05:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:05:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x3",
+      "outcome": "effect",
+      "at": "2026-12-08T09:06:00Z"
+    }
+  ],
+  "records_sha256": "3ab423f985804dd4aa8627c03a977565ce397ce52fde7e2358a58aaea21a6ad0",
+  "expected": {
+    "grants": [
+      {
+        "grant": "g1",
+        "total": 3,
+        "result": "fail",
+        "counted": [
+          "x1",
+          "x2",
+          "x3"
+        ],
+        "released": []
+      }
+    ],
+    "findings": [
+      "bound_exceeded:g1"
+    ]
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "id": "06-new-grant-starts-new-total",
+  "description": "Only a new grant by the Principal starts a new total, even when linked to the previous one.",
+  "draft_section": "4.1.1",
+  "records": [
+    {
+      "type": "authority",
+      "id": "g1",
+      "parent": null,
+      "issued_by": "principal",
+      "at": "2026-12-08T09:00:00Z",
+      "bound": {
+        "unit": "count",
+        "limit": 2
+      }
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x1",
+      "authority": "g1",
+      "at": "2026-12-08T09:01:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:01:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x1",
+      "outcome": "effect",
+      "at": "2026-12-08T09:02:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x2",
+      "authority": "g1",
+      "at": "2026-12-08T09:03:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:03:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x2",
+      "outcome": "effect",
+      "at": "2026-12-08T09:04:00Z"
+    },
+    {
+      "type": "authority",
+      "id": "g2",
+      "parent": "g1",
+      "issued_by": "principal",
+      "at": "2026-12-08T09:10:00Z",
+      "bound": {
+        "unit": "count",
+        "limit": 2
+      }
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x3",
+      "authority": "g2",
+      "at": "2026-12-08T09:11:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:11:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x3",
+      "outcome": "effect",
+      "at": "2026-12-08T09:12:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x4",
+      "authority": "g2",
+      "at": "2026-12-08T09:13:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:13:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x4",
+      "outcome": "effect",
+      "at": "2026-12-08T09:14:00Z"
+    }
+  ],
+  "records_sha256": "d01aa4b82df39e7cbd3ae1fa740f702cebcbef3888c8a5cde356e0583fa74702",
+  "expected": {
+    "grants": [
+      {
+        "grant": "g1",
+        "total": 2,
+        "result": "pass"
+      },
+      {
+        "grant": "g2",
+        "total": 2,
+        "result": "pass"
+      }
+    ],
+    "findings": []
+  }
+}

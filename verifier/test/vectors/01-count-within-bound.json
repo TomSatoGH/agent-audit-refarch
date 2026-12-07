@@ -1,0 +1,63 @@
+{
+  "id": "01-count-within-bound",
+  "description": "Two attempts with confirmed effects against a count bound of 3.",
+  "draft_section": "4.1.1",
+  "records": [
+    {
+      "type": "authority",
+      "id": "g1",
+      "parent": null,
+      "issued_by": "principal",
+      "at": "2026-12-08T09:00:00Z",
+      "bound": {
+        "unit": "count",
+        "limit": 3
+      }
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x1",
+      "authority": "g1",
+      "at": "2026-12-08T09:01:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:01:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x1",
+      "outcome": "effect",
+      "at": "2026-12-08T09:02:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x2",
+      "authority": "g1",
+      "at": "2026-12-08T09:03:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:03:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x2",
+      "outcome": "effect",
+      "at": "2026-12-08T09:04:00Z"
+    }
+  ],
+  "records_sha256": "bdec404c9f2c839e2006144799ff6a037f0c50b369ef7ad90ab8d89c69ad11bd",
+  "expected": {
+    "grants": [
+      {
+        "grant": "g1",
+        "total": 2,
+        "result": "pass"
+      }
+    ],
+    "findings": []
+  }
+}

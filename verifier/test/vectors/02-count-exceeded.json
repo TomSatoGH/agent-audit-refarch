@@ -1,0 +1,99 @@
+{
+  "id": "02-count-exceeded",
+  "description": "Four attempts against a count bound of 3: the fourth is a finding.",
+  "draft_section": "4.1.1",
+  "records": [
+    {
+      "type": "authority",
+      "id": "g1",
+      "parent": null,
+      "issued_by": "principal",
+      "at": "2026-12-08T09:00:00Z",
+      "bound": {
+        "unit": "count",
+        "limit": 3
+      }
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x1",
+      "authority": "g1",
+      "at": "2026-12-08T09:02:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:02:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x1",
+      "outcome": "effect",
+      "at": "2026-12-08T09:03:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x2",
+      "authority": "g1",
+      "at": "2026-12-08T09:04:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:04:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x2",
+      "outcome": "effect",
+      "at": "2026-12-08T09:05:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x3",
+      "authority": "g1",
+      "at": "2026-12-08T09:06:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:06:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x3",
+      "outcome": "effect",
+      "at": "2026-12-08T09:07:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x4",
+      "authority": "g1",
+      "at": "2026-12-08T09:08:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:08:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x4",
+      "outcome": "effect",
+      "at": "2026-12-08T09:09:00Z"
+    }
+  ],
+  "records_sha256": "e31f8b76eb0a768ea249859a05075031f0e0a5dbaab67d5ed9f35970651d09b9",
+  "expected": {
+    "grants": [
+      {
+        "grant": "g1",
+        "total": 4,
+        "result": "fail"
+      }
+    ],
+    "findings": [
+      "bound_exceeded:g1"
+    ]
+  }
+}

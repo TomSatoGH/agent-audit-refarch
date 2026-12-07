@@ -1,0 +1,95 @@
+{
+  "id": "09-status-at-dispatch",
+  "description": "Status fresh at dispatch passes; status not established, or obtained long before dispatch from a cache, is not evaluated.",
+  "draft_section": "4.1.1",
+  "options": {
+    "maxStatusAgeSeconds": 300
+  },
+  "records": [
+    {
+      "type": "authority",
+      "id": "g1",
+      "parent": null,
+      "issued_by": "principal",
+      "at": "2026-12-08T09:00:00Z",
+      "bound": {
+        "unit": "count",
+        "limit": 5
+      }
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x1",
+      "authority": "g1",
+      "at": "2026-12-08T09:01:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:01:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x1",
+      "outcome": "effect",
+      "at": "2026-12-08T09:02:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x2",
+      "authority": "g1",
+      "at": "2026-12-08T09:03:00Z",
+      "status_at_dispatch": {
+        "established": false
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x2",
+      "outcome": "effect",
+      "at": "2026-12-08T09:04:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x3",
+      "authority": "g1",
+      "at": "2026-12-08T09:59:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "local-cache",
+        "obtained_at": "2026-12-08T09:00:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x3",
+      "outcome": "effect",
+      "at": "2026-12-08T09:59:00Z"
+    }
+  ],
+  "records_sha256": "2100fb5691ba940a0add3debfe9fa082447b51136d9b93a87e7408b848af5dec",
+  "expected": {
+    "grants": [
+      {
+        "grant": "g1",
+        "total": 3,
+        "result": "pass"
+      }
+    ],
+    "attempts": [
+      {
+        "attempt": "x1",
+        "status_at_dispatch": "pass"
+      },
+      {
+        "attempt": "x2",
+        "status_at_dispatch": "not_evaluated"
+      },
+      {
+        "attempt": "x3",
+        "status_at_dispatch": "not_evaluated"
+      }
+    ],
+    "findings": []
+  }
+}

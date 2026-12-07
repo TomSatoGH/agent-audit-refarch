@@ -1,0 +1,87 @@
+{
+  "id": "04-confirmed-no-effect-released",
+  "description": "An attempt confirmed to have had no effect stops counting.",
+  "draft_section": "4.1.1",
+  "records": [
+    {
+      "type": "authority",
+      "id": "g1",
+      "parent": null,
+      "issued_by": "principal",
+      "at": "2026-12-08T09:00:00Z",
+      "bound": {
+        "unit": "count",
+        "limit": 2
+      }
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x1",
+      "authority": "g1",
+      "at": "2026-12-08T09:01:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:01:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x1",
+      "outcome": "effect",
+      "at": "2026-12-08T09:02:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x2",
+      "authority": "g1",
+      "at": "2026-12-08T09:03:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:03:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x2",
+      "outcome": "no_effect",
+      "at": "2026-12-08T09:04:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x3",
+      "authority": "g1",
+      "at": "2026-12-08T09:05:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:05:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x3",
+      "outcome": "effect",
+      "at": "2026-12-08T09:06:00Z"
+    }
+  ],
+  "records_sha256": "c8c17a05d5aa2b1a393a87f2704eb29e87c6713c2f06b08d158fbbe25c1e3213",
+  "expected": {
+    "grants": [
+      {
+        "grant": "g1",
+        "total": 2,
+        "result": "pass",
+        "counted": [
+          "x1",
+          "x3"
+        ],
+        "released": [
+          "x2"
+        ]
+      }
+    ],
+    "findings": []
+  }
+}
