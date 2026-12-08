@@ -1,0 +1,407 @@
+{
+  "magic": "E!vIA5L86J2I",
+  "timestamp": "2026-12-08T09:17:51.019295+00:00",
+  "repo": "TomSatoGH/agent-audit-refarch",
+  "labels": [
+    {
+      "name": "accessibility",
+      "description": "Barrier affecting people with disabilities",
+      "color": "f143ab"
+    },
+    {
+      "name": "bug",
+      "description": "Something isn't working",
+      "color": "d73a4a"
+    },
+    {
+      "name": "documentation",
+      "description": "Improvements or additions to documentation",
+      "color": "0075ca"
+    },
+    {
+      "name": "duplicate",
+      "description": "This issue or pull request already exists",
+      "color": "cfd3d7"
+    },
+    {
+      "name": "enhancement",
+      "description": "New feature or request",
+      "color": "a2eeef"
+    },
+    {
+      "name": "good first issue",
+      "description": "Good for newcomers",
+      "color": "7057ff"
+    },
+    {
+      "name": "help wanted",
+      "description": "Extra attention is needed",
+      "color": "008672"
+    },
+    {
+      "name": "invalid",
+      "description": "This doesn't seem right",
+      "color": "e4e669"
+    },
+    {
+      "name": "question",
+      "description": "Further information is requested",
+      "color": "d876e3"
+    },
+    {
+      "name": "wontfix",
+      "description": "This will not be worked on",
+      "color": "ffffff"
+    },
+    {
+      "name": "open-issue",
+      "description": "Listed in the draft's Open Issues appendix",
+      "color": "D4C5F9"
+    }
+  ],
+  "issues": [
+    {
+      "number": 1,
+      "id": "I_kwDOWJ3nV88AAAABl9JSKA",
+      "title": "Coordination across sessions is not visible in any single record",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/1",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "Records are kept per session and per Record Producer. Many agents can each act within their own Mandates while coordinating with one another, and no individual record shows it. The scheduled / cross-session trigger (Section 4.3) can examine a population of sessions, but the draft sets no requirement for what such a check looks for. Any requirement has to make coordination among agents visible without turning into monitoring of the Principals they act for (Section 3.1).\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T08:59:29Z",
+      "updatedAt": "2026-12-07T08:59:29Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 2,
+      "id": "I_kwDOWJ3nV88AAAABl9JVMg",
+      "title": "Undeclared channels are not observed",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/2",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "Records cover the boundaries an Agent is known to cross: tool and service calls (Section 4.2) and resource ingestion (Section 4.2.2). A channel nobody declared as a boundary, such as shared writable storage or a package repository reachable from a sandbox, carries traffic no record observes. This is the channel-level form of the declared-scope gap in Coverage (Section 4.7). Open: how a deployment declares the channels available to an Agent, so that traffic on an undeclared channel is itself a detectable anomaly.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T08:59:32Z",
+      "updatedAt": "2026-12-07T08:59:32Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 3,
+      "id": "I_kwDOWJ3nV88AAAABl9JYGA",
+      "title": "Ordering: worked example of the two acceptable structures",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/3",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "Section 4.7's Ordering check accepts precedence only from a single record spanning both terms, or two records tied by a trusted sequencing mechanism. Neither structure has a worked example yet. Candidate for a worked-examples deliverable.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T08:59:35Z",
+      "updatedAt": "2026-12-07T08:59:35Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 4,
+      "id": "I_kwDOWJ3nV88AAAABl9Jaxw",
+      "title": "Coverage: checkpoint cadence and binding a log's identity to an accountable party",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/4",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "Registered checkpoints narrow tail truncation and same-length forks within the committed history, down to the checkpoint interval (Section 4.7). Still open: how often a producer must register checkpoints, and how a log's identity is bound to an accountable party so that a parallel, uncommitted log is detectable.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T08:59:38Z",
+      "updatedAt": "2026-12-07T08:59:38Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 5,
+      "id": "I_kwDOWJ3nV88AAAABl9JdtQ",
+      "title": "Confirmation window sizing",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/5",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "Section 4.1 requires a declared confirmation window but gives no guidance on choosing one. A window set too generously reintroduces the ambiguity between 'still in progress' and 'silently stalled' that declaring it is meant to remove.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T08:59:40Z",
+      "updatedAt": "2026-12-07T08:59:40Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 6,
+      "id": "I_kwDOWJ3nV88AAAABl9JhCg",
+      "title": "Evidence gates can be satisfied by the cheapest artifact that passes them",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/6",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "A gate defined as 'a non-empty output exists' can be met by a trivial change wrapped in enough structure to pass, without the work having occurred. The record is present, well formed and passes every stated check. The draft does not yet require that an evidence gate be paired with an adversarial test showing the cheapest known bypass is rejected.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T08:59:43Z",
+      "updatedAt": "2026-12-07T08:59:43Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 7,
+      "id": "I_kwDOWJ3nV88AAAABl9JkKA",
+      "title": "Is the originating, unmediated user request its own field?",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/7",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "Section 4.1 captures the Mandate (authorization basis) and Declared Intent (the Agent's stated goal). Neither is quite the user's own original request, which can differ from what was later permitted. Open: whether this needs a third field, or is reachable through the Mandate when that field is used precisely.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T08:59:46Z",
+      "updatedAt": "2026-12-07T08:59:46Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 8,
+      "id": "I_kwDOWJ3nV88AAAABl9JnBg",
+      "title": "Erasure-unresolved as a disposition state",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/8",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "The 'erasure-unresolved' outcome named in Section 3 is not yet in the outcome vocabulary.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T08:59:48Z",
+      "updatedAt": "2026-12-07T08:59:48Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 9,
+      "id": "I_kwDOWJ3nV88AAAABl9Jp7w",
+      "title": "Erasure reaching into live, pinned execution state",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/9",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "Whether a third release class for erasure obligations that reach live, pinned execution state belongs in this document or in a deployment / retention deliverable is undecided.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T08:59:51Z",
+      "updatedAt": "2026-12-07T08:59:51Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 10,
+      "id": "I_kwDOWJ3nV88AAAABl9Jsqw",
+      "title": "Retention period sizing",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/10",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "Section 8 requires a declared retention period for each content-bearing tier but gives no guidance on choosing one, or on reconciling a regulatory minimum with an erasure obligation that arrives earlier.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T08:59:54Z",
+      "updatedAt": "2026-12-07T08:59:54Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 11,
+      "id": "I_kwDOWJ3nV88AAAABl9JvkA",
+      "title": "Interaction Identifier source",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/11",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "Until an interoperable interaction identifier for agent communication is standardized, implementations choose their own carrier (Section 4.1.2), and cross-implementation correlation depends on agreement out of band.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T08:59:56Z",
+      "updatedAt": "2026-12-07T08:59:56Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 12,
+      "id": "I_kwDOWJ3nV88AAAABl9JyPA",
+      "title": "Delegation depth: per-hop accountability mechanism",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/12",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "Sibling-delegation conflicts are folded into Ordering, and the revocation-propagation window is a recordable fact (Section 4.1.1). Tree-wide ceiling enforcement and propagation timing are out of scope (Section 3). The cryptographic mechanism for per-hop accountability (consent and provenance as one proof or two) remains unsettled in adjacent work.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T08:59:59Z",
+      "updatedAt": "2026-12-07T08:59:59Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 13,
+      "id": "I_kwDOWJ3nV88AAAABl9J1Rw",
+      "title": "Signature-to-principal binding (enrollment)",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/13",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "Verified, Accepted and Coverage all rest on resolving a public key to a named principal being backed by some enrollment guarantee. Named in Section 7; not closed.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T09:00:02Z",
+      "updatedAt": "2026-12-07T09:00:02Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 14,
+      "id": "I_kwDOWJ3nV88AAAABl9J4lg",
+      "title": "Human-authority root bootstrapping",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/14",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "The draft assumes a human Principal's root authority is simply given, and does not address how that authority is established and verified before a Mandate can be issued on its behalf. Distinct from key-to-principal enrollment. Named in Section 7.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T09:00:05Z",
+      "updatedAt": "2026-12-07T09:00:05Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 15,
+      "id": "I_kwDOWJ3nV88AAAABl9J70Q",
+      "title": "Denial of service",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/15",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "Open: whether expensive verification work (Section 4.7) can be forced by malformed input ahead of cheap structural checks, and whether a Record Producer or its registration target can be driven to exhaustion deliberately rather than by ordinary load. Named in Section 7.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T09:00:08Z",
+      "updatedAt": "2026-12-07T09:00:08Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 16,
+      "id": "I_kwDOWJ3nV88AAAABl9J_Ag",
+      "title": "Coverage: declared-scope evasion",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/16",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "An operator can exclude a record type from Coverage simply by never declaring it in scope. Registering the Use-Limitation Declaration (Section 5) makes narrowing after the fact detectable, but a type never declared in any version stays outside Coverage; nothing makes the initial choice of scope checkable against what a producer actually does.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T09:00:11Z",
+      "updatedAt": "2026-12-07T09:00:11Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 17,
+      "id": "I_kwDOWJ3nV88AAAABl9KCYQ",
+      "title": "Machine-readable form of the Use-Limitation Declaration",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/17",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "Section 5 specifies the declaration's content but not its encoding, nor a vocabulary of purposes and prohibited uses that receivers could process automatically.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T09:00:14Z",
+      "updatedAt": "2026-12-07T09:00:14Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 18,
+      "id": "I_kwDOWJ3nV88AAAABl9KFdw",
+      "title": "Deferred notification of disclosures",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/18",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "Where law forbids notifying the Principal of a disclosure, Section 4.6 records the deferral but does not specify when or how notification eventually occurs.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T09:00:17Z",
+      "updatedAt": "2026-12-07T09:00:17Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 19,
+      "id": "I_kwDOWJ3nV88AAAABl9KIiA",
+      "title": "Formal, tool-based verification",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/19",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue"
+      ],
+      "body": "Not yet performed. Two candidate targets: the confirmation-window and buffering interaction (Sections 4.1 and 4.3), suited to a model checker such as TLA+; and the causal-parent and sequence-number structure (Sections 4.2 and 4.6), suited to Alloy (e.g. can two sessions share a sequence number, can a causal-parent chain form a cycle). Help from practitioners experienced with these tools is welcome.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
+      "createdAt": "2026-12-07T09:00:20Z",
+      "updatedAt": "2026-12-07T09:00:20Z",
+      "closedAt": null,
+      "comments": []
+    }
+  ],
+  "pulls": []
+}
