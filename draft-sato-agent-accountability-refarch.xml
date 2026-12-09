@@ -724,7 +724,6 @@
           (<xref target="producer"/>), and a verifier reports a check that
           depends on an unestablished status as not evaluated
           (<xref target="verification"/>), never as passed.</t>
-          <!-- Items 3 and 4: text to confirm with David Luna on the 8 Dec call. -->
           <t><strong>Cumulative Bounds.</strong> Where a Mandate declares a
           Cumulative Bound <xref target="EAGF"/>, the Authority in Force includes the bound, its
           unit, and the total consumed under the Originating Grant.  A verifier
@@ -748,7 +747,8 @@
           unchanged.  Only a new Originating Grant, itself recorded as an
           Authorization Transition, starts a new total.  Otherwise, reissuing
           a credential on a schedule would reset the bound each time and
-          remove it in effect.</t>
+          remove it in effect.  This rule comes from work on the revision of
+          <xref target="EAGF"/> that follows the version cited here.</t>
           <t>A total that exceeds the declared bound is a detectable finding.
           Preventing the excess, within one Agent or across a delegation tree,
           is an enforcement matter (<xref target="scope"/>).  Which party holds
@@ -1583,9 +1583,8 @@
       benefit of running code, which may serve as evidence of valuable
       experimentation and feedback that have made the implemented protocols
       more mature."</t>
-      <!-- Before posting: confirm the repository is public and the vectors
-           pass at the posted commit.  Add an entry for the EAGF evaluator
-           only with David Luna's agreement, and only for what it implements. -->
+      <!-- Before posting: merge draft-03 into main so the verifier URL
+           below resolves, and confirm the vectors pass at that commit. -->
       <section anchor="impl-reference">
         <name>Reference Verifier and Test Vectors</name>
         <dl newline="false" spacing="normal">
@@ -2212,7 +2211,12 @@
         holds the authoritative total, and how a verifier in one domain obtains
         the attempts recorded in another without either side exposing its
         internal chain (<xref target="privacy"/>), is not yet
-        specified.</t></li>
+        specified.  One option is that the party that recorded the Originating
+        Grant holds the authoritative total, and each other domain reports its
+        dispatched attempts and observed effects to that party.  Under this
+        document, such reports would themselves have to be verifiable records,
+        so that the total remains recomputable rather than a sum of claims;
+        how they are carried is left open.</t></li>
         <li><t><strong>Denial of service</strong> -- named in
         <xref target="security"/>, not closed beyond the delegation-depth ceiling
         already listed above.  Whether expensive verification work can be forced
@@ -2281,7 +2285,8 @@
           is a recordable finding; preventing it stays out of scope
           (<xref target="scope"/> updated to match).</t></li>
           <li><t><xref target="authstate"/>: automatic reissue does not reset
-          a Cumulative Bound; only a new Originating Grant does.</t></li>
+          a Cumulative Bound; only a new Originating Grant does.  The rule comes
+          from work on a later revision of <xref target="EAGF"/>.</t></li>
           <li><t><xref target="authstate"/> and <xref target="producer"/>:
           each dispatched action records whether the status of its authority
           was established at dispatch, from where, and when; a cached valid
@@ -2300,10 +2305,10 @@
           <li><t>New <xref target="implstatus"/> (<xref target="RFC7942"/>).</t></li>
           <li><t><xref target="security"/> and <xref target="openissues"/>:
           human-authority root narrowed for organizational Principals; new
-          open issue on cumulative totals across trust domains.</t></li>
+          open issue on cumulative totals across trust domains, with one
+          option for where the authoritative total is held.</t></li>
           <li><t>References: <xref target="CAPSULE"/> updated to -06; added
-          <xref target="EAGF"/> and <xref target="RFC7942"/>.  New
-          Acknowledgements section.</t></li>
+          <xref target="EAGF"/> and <xref target="RFC7942"/>.</t></li>
         </ul>
       </section>
       <section anchor="changes-02">
@@ -2423,13 +2428,6 @@
         item; narrowed the delegation-depth item.</t></li>
       </ul>
       </section>
-    </section>
-    <section anchor="acknowledgements" numbered="false">
-      <name>Acknowledgements</name>
-      <!-- Confirm with David Luna on the 8 Dec call before posting. -->
-      <t>The author thanks David Luna for review of the authorization-state
-      text, and in particular for the points on Cumulative Bounds and on
-      automatic reissue adopted in <xref target="authstate"/>.</t>
     </section>
   </back>
 </rfc>
