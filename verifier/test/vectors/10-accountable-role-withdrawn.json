@@ -1,0 +1,88 @@
+{
+  "id": "10-accountable-role-withdrawn",
+  "description": "An attempt dispatched after the Accountable Role was withdrawn is a finding, though the session credential is unchanged.",
+  "draft_section": "4.1.1",
+  "records": [
+    {
+      "type": "authority",
+      "id": "g1",
+      "parent": null,
+      "issued_by": "accountable_role",
+      "at": "2026-12-08T09:00:00Z",
+      "bound": {
+        "unit": "count",
+        "limit": 5
+      },
+      "accountable_role": "role:travel-desk"
+    },
+    {
+      "type": "authority",
+      "id": "s1",
+      "parent": "g1",
+      "issued_by": "standing_policy",
+      "at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x1",
+      "authority": "s1",
+      "at": "2026-12-08T09:01:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:01:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x1",
+      "outcome": "effect",
+      "at": "2026-12-08T09:02:00Z"
+    },
+    {
+      "type": "role_withdrawn",
+      "authority": "g1",
+      "at": "2026-12-08T09:05:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x2",
+      "authority": "s1",
+      "at": "2026-12-08T09:06:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:06:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x2",
+      "outcome": "effect",
+      "at": "2026-12-08T09:07:00Z"
+    }
+  ],
+  "records_sha256": "e8a6d99566e4753ff374cc76680dfe37571bc43c08a97d9170adfdd9cea78a34",
+  "expected": {
+    "grants": [
+      {
+        "grant": "g1",
+        "total": 2,
+        "result": "pass"
+      }
+    ],
+    "attempts": [
+      {
+        "attempt": "x1",
+        "accountable_role": "pass"
+      },
+      {
+        "attempt": "x2",
+        "accountable_role": "fail"
+      }
+    ],
+    "findings": [
+      "dispatched_after_role_withdrawn:x2"
+    ]
+  }
+}

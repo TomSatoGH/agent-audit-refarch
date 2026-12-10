@@ -7,6 +7,7 @@ This is the working area for the individual Internet-Draft
 * [Editor's copy](https://TomSatoGH.github.io/agent-audit-refarch/)
 * [Datatracker page](https://datatracker.ietf.org/doc/draft-sato-agent-accountability-refarch/)
 * [Compare editor's copy to the latest submitted version](https://TomSatoGH.github.io/agent-audit-refarch/#go.draft-sato-agent-accountability-refarch.diff)
+* [Reference verifier and test vectors](verifier/)
 
 The draft defines how records of an agent's delegated actions are produced,
 protected, and verified after the fact, so that the principal an agent acts

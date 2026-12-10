@@ -1,0 +1,113 @@
+{
+  "id": "07-parallel-subagents-share-total",
+  "description": "Two Delegations used in parallel count against one Originating Grant.",
+  "draft_section": "4.1.1",
+  "records": [
+    {
+      "type": "authority",
+      "id": "g1",
+      "parent": null,
+      "issued_by": "principal",
+      "at": "2026-12-08T09:00:00Z",
+      "bound": {
+        "unit": "count",
+        "limit": 3
+      }
+    },
+    {
+      "type": "authority",
+      "id": "d1",
+      "parent": "g1",
+      "issued_by": "delegator",
+      "at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "type": "authority",
+      "id": "d2",
+      "parent": "g1",
+      "issued_by": "delegator",
+      "at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x1",
+      "authority": "d1",
+      "at": "2026-12-08T09:01:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:01:00Z"
+      }
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x2",
+      "authority": "d2",
+      "at": "2026-12-08T09:01:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:01:00Z"
+      }
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x3",
+      "authority": "d1",
+      "at": "2026-12-08T09:02:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:02:00Z"
+      }
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x4",
+      "authority": "d2",
+      "at": "2026-12-08T09:02:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:02:00Z"
+      }
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x1",
+      "outcome": "effect",
+      "at": "2026-12-08T09:03:00Z"
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x2",
+      "outcome": "effect",
+      "at": "2026-12-08T09:03:00Z"
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x3",
+      "outcome": "effect",
+      "at": "2026-12-08T09:03:00Z"
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x4",
+      "outcome": "effect",
+      "at": "2026-12-08T09:03:00Z"
+    }
+  ],
+  "records_sha256": "ea6de227b9eceb7eb3815375ecb46bfe7170c592dc47d689d2f5464695c80ca8",
+  "expected": {
+    "grants": [
+      {
+        "grant": "g1",
+        "total": 4,
+        "result": "fail"
+      }
+    ],
+    "findings": [
+      "bound_exceeded:g1"
+    ]
+  }
+}

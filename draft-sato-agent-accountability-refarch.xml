@@ -179,6 +179,21 @@
         <dt>Mandate:</dt>
         <dd>the specific authorization basis and its scope under which an
         Agent or its delegate acts.</dd>
+        <dt>Accountable Role:</dt>
+        <dd>where the Principal is an organization, the role within it that
+        answers for a Mandate, recorded separately from the person who
+        confirmed the Mandate on the organization's behalf
+        (<xref target="intent"/>).</dd>
+        <dt>Originating Grant:</dt>
+        <dd>the grant of authority by a Principal, or by its Accountable Role,
+        from which a Mandate and every Delegation, credential, and session
+        issued under it derive.  It corresponds to a Decision in
+        <xref target="EAGF"/>.</dd>
+        <dt>Cumulative Bound:</dt>
+        <dd>a limit a Mandate declares on the total of what may be done under
+        one Originating Grant -- a count, a spend, a rate, or similar -- as
+        distinct from a limit on any single action
+        (<xref target="authstate"/>).</dd>
         <dt>Governed Object:</dt>
         <dd>the specific resource instance a Mandate names.</dd>
         <dt>Interaction Identifier:</dt>
@@ -258,9 +273,10 @@
       parent mandate's revocation and that revocation's actual propagation.
       Both are real-time decisions about whether an action may proceed and
       are therefore out of scope.  This document's role with respect to
-      both is limited to making the revocation-propagation window a
-      recordable fact (<xref target="authstate"/>), not to preventing
-      exploitation of that window.</t>
+      both is limited to making them recordable facts: the
+      revocation-propagation window, and the total consumed against a
+      Cumulative Bound across the whole tree (<xref target="authstate"/>).
+      It does not prevent exploitation of either.</t>
       <t>Three further boundaries follow the same pattern.  Session and
       context management -- how an Agent tracks its own conversational or
       task state -- is out of scope; this document records references to
@@ -397,6 +413,26 @@
         checkpointed producer logs, and <xref target="EVIDENCE-REQUEST"/> for
         requesting evidence from a party that is not trusted.  They are cited
         as candidate realizations, not dependencies.</t>
+        <t>Within one trust domain, Section 3.4.5 of <xref target="WIMSE-ARCH"/>
+        already requires that each authenticated request leave a verifiable
+        and inspectable trace, and recommends that audit logs be
+        tamper-evident.  It does not say how such a trace can be checked by a
+        party in another trust domain, or by a party that trusts neither the
+        workload nor its operator.  This document takes that requirement as
+        the within-domain baseline and specifies what more is needed once an
+        action crosses domains: a Record Producer distinct from the Agent and
+        the Operator (<xref target="producer"/>), an independently held
+        counterparty half (<xref target="crossprincipal"/>), and checks a
+        third party can run (<xref target="verification"/>).</t>
+        <t><xref target="EAGF"/> states governance requirements for agent
+        delegation and handoff: what a delegation must carry, which decision
+        authorized an action, who is accountable for it, and whether the
+        status of authority was known when it was used.  Those requirements
+        bear on what the records defined here must contain.  Where this
+        document adopts one of them -- the Accountable Role
+        (<xref target="intent"/>), Cumulative Bounds, and status at dispatch
+        (<xref target="authstate"/>) -- it cites <xref target="EAGF"/>.  It is
+        not a dependency.</t>
         <table anchor="termmap">
           <name>Term Mapping to the AUDIT Architecture Proposal</name>
           <thead>
@@ -555,7 +591,27 @@
           resource <em>instance</em>, not a resource <em>category</em>.
           Instance binding is what makes cross-component correlation checks,
           revocation scope, and provenance chains resolvable by direct lookup
-          rather than reconstruction.</t></li>
+          rather than reconstruction.</t>
+          <t>Authority is not a permission list.  The Mandate's scope, as
+          recorded, <bcp14>MUST</bcp14> state the purpose for which authority
+          was given, the party that gave it, and any exclusions, not only the
+          operations a credential permits.  A list of permitted operations
+          shows what a credential could invoke, not what the authority was
+          for, so a reader given only that list cannot tell an action that was
+          permitted from one that was authorized <xref target="EAGF"/>.  Where
+          the authorizing credential carries only operations, the record
+          takes purpose, delegator, and exclusions from the Mandate itself.
+          The Mandate's format remains out of scope (<xref target="scope"/>).</t></li>
+          <li><t><strong>Accountable Role</strong>: where the Principal is an
+          organization, the Mandate <bcp14>MUST</bcp14> record the Accountable
+          Role separately from the person who confirmed the Mandate on the
+          organization's behalf.  The two can diverge while the Mandate is in
+          force: the person can leave or change position, and the role can be
+          withdrawn or reassigned.  Accountability for an action rests with the
+          Accountable Role, not with the party that caused or performed the
+          action <xref target="EAGF"/>.  The identifier of the confirming person
+          follows the pseudonymity rule for identifiers in the chain
+          (<xref target="privacy"/>).</t></li>
           <li><t><strong>Governed Object</strong>: the specific resource
           instance the Mandate names.  This identifier <bcp14>MUST</bcp14>
           match, unaltered, across the Mandate, the declared intent, and the
@@ -612,8 +668,10 @@
           <name>Authorization State over Time</name>
           <t>The authority applying to a Governed Object can change during an
           interaction.  It can be granted, raised by a step-up approval, narrowed
-          when a credential is exchanged or delegated, placed on hold pending
-          review, released from hold, revoked, or allowed to expire.  In agent
+          when a credential is exchanged or delegated, reissued automatically
+          under standing policy, placed on hold pending review, released from
+          hold, left without an Accountable Role, revoked, or allowed to
+          expire.  In agent
           systems these changes are frequently driven during execution by the
           Agent's own decisions, by delegation, or by human interaction, rather
           than being explicit and predefined.</t>
@@ -646,6 +704,57 @@
           interval between them -- the revocation-propagation window -- is
           therefore recoverable from the record.  Preventing action inside that
           window remains an enforcement matter (<xref target="scope"/>).</t>
+          <t>Withdrawal of the Accountable Role (<xref target="intent"/>) before
+          an action is dispatched is an Authorization Transition in its own
+          right, and <bcp14>MUST</bcp14> be recorded even when no credential
+          changes.  A credential can remain technically valid after the role
+          that answers for it has been withdrawn; without this entry, an action
+          dispatched in that state would be compared against Authority in Force
+          that still appears to have an accountable owner.</t>
+          <t><strong>Status at dispatch.</strong> For each dispatched action,
+          the record <bcp14>MUST</bcp14> state whether the status of the
+          authority relied on was established at the time of dispatch, from
+          which source, and when that status was obtained.  Where status could
+          not be established, the record <bcp14>MUST</bcp14> say so explicitly
+          rather than omit the point.  A cached indication that authority was
+          valid is not evidence that status was checked at the right moment: at
+          the level of the record, reading a cache and querying the
+          authoritative source look the same <xref target="EAGF"/>.  This
+          statement is labelled like any other record content
+          (<xref target="producer"/>), and a verifier reports a check that
+          depends on an unestablished status as not evaluated
+          (<xref target="verification"/>), never as passed.</t>
+          <t><strong>Cumulative Bounds.</strong> Where a Mandate declares a
+          Cumulative Bound <xref target="EAGF"/>, the Authority in Force includes the bound, its
+          unit, and the total consumed under the Originating Grant.  A verifier
+          computes that total from the recorded dispatched attempts and
+          observed effects (<xref target="eventlog"/>), and does not rely on a
+          counter kept by the Agent or the Operator; a stored total is a
+          summary and, like any other, <bcp14>MUST</bcp14> be recomputable
+          (<xref target="auditrecord"/>).  A dispatched attempt counts against
+          the bound from the moment of dispatch until an observed effect
+          confirms that it had no effect; an attempt still unconfirmed when its
+          confirmation window closes (<xref target="intent"/>) continues to
+          count.  Counting only confirmed effects would let an Agent dispatch
+          any number of actions inside one confirmation window.  Every
+          Delegation and session deriving from the Originating Grant, including
+          those held by sub-agents acting in parallel, counts against the same
+          total.</t>
+          <t>A Delegation, credential, or session issued automatically under
+          standing policy, without a new grant by the Principal or its
+          Accountable Role, is an Authorization Transition, since it changes
+          the authority in force, but it carries the running total forward
+          unchanged.  Only a new Originating Grant, itself recorded as an
+          Authorization Transition, starts a new total.  Otherwise, reissuing
+          a credential on a schedule would reset the bound each time and
+          remove it in effect.  This rule comes from work on the revision of
+          <xref target="EAGF"/> that follows the version cited here.</t>
+          <t>A total that exceeds the declared bound is a detectable finding.
+          Preventing the excess, within one Agent or across a delegation tree,
+          is an enforcement matter (<xref target="scope"/>).  Which party holds
+          the authoritative record of the total when Delegations under one
+          Originating Grant cross trust domains is open
+          (<xref target="openissues"/>).</t>
           <t>This document records authorization state; it does not define how
           authorization is granted, exchanged, or revoked.</t>
         </section>
@@ -852,7 +961,9 @@
           signature, receipt, or countersignature never upgrades it, and a
           misclassified record is corrected only by a later record.  Without
           the label, a signed claim and a signed observation look the same to
-          a verifier.</t></li>
+          a verifier.  The same holds for the status of authority at dispatch
+          (<xref target="authstate"/>): a record states how that status was
+          known, or that it was not.</t></li>
         </ul>
         <t>Seven distinct trigger classes generate a record, with genuinely
         different real-time constraints:</t>
@@ -1343,6 +1454,16 @@
         readable but the comparison cannot be resolved.  These terms match
         <xref target="AAC"/>.  The absent-field case of Bound, above, is its
         own outcome and is not reported as a failure.</t>
+        <t>Related work uses several other result vocabularies, including the
+        conformance judgments of <xref target="EAGF"/> (PASS, FAIL, NOT
+        DEMONSTRATED, NOT APPLICABLE).  This document keeps the terms of
+        <xref target="AAC"/> and does not add to them.  Where a check depends on
+        a fact that could not be established -- for example, the status of
+        authority at dispatch (<xref target="authstate"/>) -- the result is
+        <em>not evaluated</em>, naming the fact that was missing; this
+        corresponds to NOT DEMONSTRATED in <xref target="EAGF"/>.  A verifier
+        <bcp14>MUST NOT</bcp14> report such a check as passed because nothing
+        contradicted it.</t>
       </section>
     </section>
 
@@ -1443,6 +1564,52 @@
       </ul>
     </section>
 
+    <section anchor="implstatus" removeInRFC="true">
+      <name>Implementation Status</name>
+      <t>This section records the status of known implementations of the
+      architecture defined by this specification at the time of posting of
+      this Internet-Draft, and is based on a proposal described in
+      <xref target="RFC7942"/>.  The description of implementations in this
+      section is intended to assist the IETF in its decision processes in
+      progressing drafts to RFCs.  Please note that the listing of any
+      individual implementation here does not imply endorsement by the IETF.
+      Furthermore, no effort has been spent to verify the information
+      presented here that was supplied by IETF contributors.  This is not
+      intended as, and must not be construed to be, a catalog of available
+      implementations or their features.  Readers are advised to note that
+      other implementations may exist.</t>
+      <t>According to <xref target="RFC7942"/>, "this will allow reviewers and
+      working groups to assign due consideration to documents that have the
+      benefit of running code, which may serve as evidence of valuable
+      experimentation and feedback that have made the implemented protocols
+      more mature."</t>
+      <!-- Before posting: merge draft-03 into main so the verifier URL
+           below resolves, and confirm the vectors pass at that commit. -->
+      <section anchor="impl-reference">
+        <name>Reference Verifier and Test Vectors</name>
+        <dl newline="false" spacing="normal">
+          <dt>Organization:</dt><dd>The author of this document.</dd>
+          <dt>Implementation:</dt><dd><eref target="https://github.com/TomSatoGH/agent-audit-refarch/tree/main/verifier"/></dd>
+          <dt>Description:</dt><dd>A dependency-free verifier that recomputes
+          the total consumed against a Cumulative Bound from recorded
+          Authorization Transitions, dispatched attempts and observed effects,
+          and reports status at dispatch and Accountable Role withdrawal
+          (<xref target="authstate"/>).  Eleven test vectors in JSON, each
+          with the SHA-256 digest of its canonical (JCS) form and the results
+          a conforming verifier reaches, so that implementations in other
+          languages can compare results.</dd>
+          <dt>Level of maturity:</dt><dd>Prototype.  The record encoding is
+          illustrative; this document does not define one.</dd>
+          <dt>Coverage:</dt><dd><xref target="authstate"/> only: Cumulative
+          Bounds, automatic reissue, status at dispatch, and Accountable Role
+          withdrawal.</dd>
+          <dt>Licensing:</dt><dd>BSD-3-Clause.</dd>
+          <dt>Contact:</dt><dd>Tom Sato (tomsato@myauberge.jp)</dd>
+          <dt>Last updated:</dt><dd>December 2026</dd>
+        </dl>
+      </section>
+    </section>
+
     <section anchor="security">
       <name>Security Considerations</name>
       <t>The threat model underlying this document treats the Agent as
@@ -1471,7 +1638,10 @@
       simply given, and says nothing about how a human principal's own
       authority is itself established and verified before a Mandate can be
       issued on its behalf.  This is a distinct gap from key-to-principal
-      enrollment, not a restatement of it, and is equally unresolved here.</t>
+      enrollment, not a restatement of it, and is equally unresolved here.
+      For an organizational Principal, recording the Accountable Role
+      (<xref target="intent"/>) names who answers for a Mandate; it does not
+      establish how that role's own authority was granted.</t>
       <t><xref target="agent"/>'s boundary-observed recording (a tool or
       service call boundary records what it observed, not what the Agent
       claims) and <xref target="trustfabric"/>'s Trust Fabric both quietly
@@ -1801,13 +1971,32 @@
           </front>
           <seriesInfo name="Internet-Draft" value="draft-birkholz-vcon-ai-agent-extension-00"/>
         </reference>
-        <reference anchor="CAPSULE" target="https://datatracker.ietf.org/doc/html/draft-mih-scitt-agent-action-capsule-05">
+        <reference anchor="CAPSULE" target="https://datatracker.ietf.org/doc/html/draft-mih-scitt-agent-action-capsule-06">
           <front>
             <title>An Agent Action Capsule Profile for SCITT</title>
             <author fullname="Steven Mih" initials="S." surname="Mih"/>
-            <date day="26" month="September" year="2026"/>
+            <date day="24" month="November" year="2026"/>
           </front>
-          <seriesInfo name="Internet-Draft" value="draft-mih-scitt-agent-action-capsule-05"/>
+          <seriesInfo name="Internet-Draft" value="draft-mih-scitt-agent-action-capsule-06"/>
+        </reference>
+        <reference anchor="EAGF" target="https://datatracker.ietf.org/doc/html/draft-luna-eagf-agent-delegation-semantics-04">
+          <front>
+            <title>Semantic Governance Requirements for AI Agent Delegation and Handoff</title>
+            <author fullname="David Luna" initials="D." surname="Luna"/>
+            <date day="27" month="November" year="2026"/>
+          </front>
+          <seriesInfo name="Internet-Draft" value="draft-luna-eagf-agent-delegation-semantics-04"/>
+        </reference>
+        <reference anchor="RFC7942" target="https://www.rfc-editor.org/info/rfc7942">
+          <front>
+            <title>Improving Awareness of Running Code: The Implementation Status Section</title>
+            <author fullname="Y. Sheffer" initials="Y." surname="Sheffer"/>
+            <author fullname="A. Farrel" initials="A." surname="Farrel"/>
+            <date month="July" year="2016"/>
+          </front>
+          <seriesInfo name="BCP" value="205"/>
+          <seriesInfo name="RFC" value="7942"/>
+          <seriesInfo name="DOI" value="10.17487/RFC7942"/>
         </reference>
         <reference anchor="CLL" target="https://datatracker.ietf.org/doc/html/draft-mih-scitt-checkpointed-local-log-02">
           <front>
@@ -2011,7 +2200,23 @@
         enrollment: this document assumes a human Principal's own root authority
         is simply given, and does not address how that authority is itself
         established and verified before a Mandate can be issued on its
-        behalf.</t></li>
+        behalf.  Narrowed for organizational Principals: the Accountable Role
+        (<xref target="intent"/>) is now recorded, but how that role's own
+        authority is established remains open.</t></li>
+        <li><t><strong>Cumulative totals across trust domains.</strong>
+        <xref target="authstate"/> requires the total consumed against a
+        Cumulative Bound to be computed from records, across every Delegation
+        and session under one Originating Grant.  When those Delegations cross
+        trust domains, each domain holds only its own records.  Which party
+        holds the authoritative total, and how a verifier in one domain obtains
+        the attempts recorded in another without either side exposing its
+        internal chain (<xref target="privacy"/>), is not yet
+        specified.  One option is that the party that recorded the Originating
+        Grant holds the authoritative total, and each other domain reports its
+        dispatched attempts and observed effects to that party.  Under this
+        document, such reports would themselves have to be verifiable records,
+        so that the total remains recomputable rather than a sum of claims;
+        how they are carried is left open.</t></li>
         <li><t><strong>Denial of service</strong> -- named in
         <xref target="security"/>, not closed beyond the delegation-depth ceiling
         already listed above.  Whether expensive verification work can be forced
@@ -2060,7 +2265,54 @@
     </section>
 
     <section anchor="changes" removeInRFC="true">
-      <name>Changes since -01</name>
+      <name>Change Log</name>
+      <section anchor="changes-03">
+        <name>Changes since -02</name>
+        <ul>
+          <li><t><xref target="intent"/>: for an organizational Principal, the
+          Mandate records the Accountable Role separately from the person who
+          confirmed it.  The Mandate's recorded scope states purpose,
+          delegator, and exclusions, not only permitted operations.</t></li>
+          <li><t><xref target="authstate"/>: withdrawal of the Accountable Role
+          before dispatch is an Authorization Transition in its own right.
+          Automatic reissue under standing policy added to the list of
+          transitions.</t></li>
+          <li><t><xref target="authstate"/>: Cumulative Bounds.  The total
+          consumed under an Originating Grant is part of the Authority in
+          Force, computed by the verifier from records; attempts count from
+          dispatch until confirmed to have had no effect; Delegations and
+          parallel sub-agents count against the same total.  Exceeding a bound
+          is a recordable finding; preventing it stays out of scope
+          (<xref target="scope"/> updated to match).</t></li>
+          <li><t><xref target="authstate"/>: automatic reissue does not reset
+          a Cumulative Bound; only a new Originating Grant does.  The rule comes
+          from work on a later revision of <xref target="EAGF"/>.</t></li>
+          <li><t><xref target="authstate"/> and <xref target="producer"/>:
+          each dispatched action records whether the status of its authority
+          was established at dispatch, from where, and when; a cached valid
+          flag is not evidence that status was checked.</t></li>
+          <li><t><xref target="verification"/>: note on other result
+          vocabularies; this document keeps the terms of <xref target="AAC"/>,
+          and a fact that could not be established is reported as not
+          evaluated (NOT DEMONSTRATED in <xref target="EAGF"/>).</t></li>
+          <li><t><xref target="terminology"/>: Accountable Role, Originating
+          Grant, and Cumulative Bound defined.</t></li>
+          <li><t><xref target="related"/>: Section 3.4.5 of
+          <xref target="WIMSE-ARCH"/> cited as the within-domain audit-trail
+          baseline this document extends across domains;
+          <xref target="EAGF"/> cited where its requirements are
+          adopted.</t></li>
+          <li><t>New <xref target="implstatus"/> (<xref target="RFC7942"/>).</t></li>
+          <li><t><xref target="security"/> and <xref target="openissues"/>:
+          human-authority root narrowed for organizational Principals; new
+          open issue on cumulative totals across trust domains, with one
+          option for where the authoritative total is held.</t></li>
+          <li><t>References: <xref target="CAPSULE"/> updated to -06; added
+          <xref target="EAGF"/> and <xref target="RFC7942"/>.</t></li>
+        </ul>
+      </section>
+      <section anchor="changes-02">
+        <name>Changes since -01</name>
       <ul>
         <li><t>Abstract, <xref target="intro"/>, and <xref target="related"/>:
         repositioned as one concrete, implementable instantiation that remains
@@ -2175,6 +2427,7 @@
         Interaction Identifier source; removed the closed correlation-metadata
         item; narrowed the delegation-depth item.</t></li>
       </ul>
+      </section>
     </section>
   </back>
 </rfc>

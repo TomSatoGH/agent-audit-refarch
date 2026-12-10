@@ -1,0 +1,84 @@
+{
+  "id": "08-spend-bound",
+  "description": "A spend bound in JPY: one confirmed, one released, one unconfirmed.",
+  "draft_section": "4.1.1",
+  "records": [
+    {
+      "type": "authority",
+      "id": "g1",
+      "parent": null,
+      "issued_by": "principal",
+      "at": "2026-12-08T09:00:00Z",
+      "bound": {
+        "unit": "spend:JPY",
+        "limit": 50000
+      }
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x1",
+      "authority": "g1",
+      "at": "2026-12-08T09:01:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:01:00Z"
+      },
+      "amount": 30000
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x1",
+      "outcome": "effect",
+      "at": "2026-12-08T09:02:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x2",
+      "authority": "g1",
+      "at": "2026-12-08T09:03:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:03:00Z"
+      },
+      "amount": 25000
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x2",
+      "outcome": "no_effect",
+      "at": "2026-12-08T09:04:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x3",
+      "authority": "g1",
+      "at": "2026-12-08T09:05:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:05:00Z"
+      },
+      "amount": 15000
+    }
+  ],
+  "records_sha256": "d334f4de2c309295409716e71612265f4605d4cc7e5ea9840b75ac26bf284d14",
+  "expected": {
+    "grants": [
+      {
+        "grant": "g1",
+        "total": 45000,
+        "result": "pass",
+        "counted": [
+          "x1",
+          "x3"
+        ],
+        "released": [
+          "x2"
+        ]
+      }
+    ],
+    "findings": []
+  }
+}

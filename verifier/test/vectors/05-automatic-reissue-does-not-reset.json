@@ -1,0 +1,119 @@
+{
+  "id": "05-automatic-reissue-does-not-reset",
+  "description": "A session reissued automatically under standing policy carries the total forward. The producer's own counter reset on reissue; the claimed totals do not match the recomputed ones.",
+  "draft_section": "4.1.1",
+  "records": [
+    {
+      "type": "authority",
+      "id": "g1",
+      "parent": null,
+      "issued_by": "principal",
+      "at": "2026-12-08T09:00:00Z",
+      "bound": {
+        "unit": "count",
+        "limit": 3
+      }
+    },
+    {
+      "type": "authority",
+      "id": "s1",
+      "parent": "g1",
+      "issued_by": "standing_policy",
+      "at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x1",
+      "authority": "s1",
+      "at": "2026-12-08T09:01:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:01:00Z"
+      },
+      "claimed_total": 1
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x1",
+      "outcome": "effect",
+      "at": "2026-12-08T09:02:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x2",
+      "authority": "s1",
+      "at": "2026-12-08T09:03:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:03:00Z"
+      },
+      "claimed_total": 2
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x2",
+      "outcome": "effect",
+      "at": "2026-12-08T09:04:00Z"
+    },
+    {
+      "type": "authority",
+      "id": "s2",
+      "parent": "s1",
+      "issued_by": "standing_policy",
+      "at": "2026-12-08T09:10:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x3",
+      "authority": "s2",
+      "at": "2026-12-08T09:11:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:11:00Z"
+      },
+      "claimed_total": 1
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x3",
+      "outcome": "effect",
+      "at": "2026-12-08T09:12:00Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x4",
+      "authority": "s2",
+      "at": "2026-12-08T09:13:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T09:13:00Z"
+      },
+      "claimed_total": 2
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x4",
+      "outcome": "effect",
+      "at": "2026-12-08T09:14:00Z"
+    }
+  ],
+  "records_sha256": "f267ea5f1bae82714e1c48614fc600aca919b40165f96f02dbcd2549d2e34043",
+  "expected": {
+    "grants": [
+      {
+        "grant": "g1",
+        "total": 4,
+        "result": "fail"
+      }
+    ],
+    "findings": [
+      "bound_exceeded:g1",
+      "claimed_total_mismatch:x3",
+      "claimed_total_mismatch:x4"
+    ]
+  }
+}

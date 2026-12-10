@@ -1,0 +1,14 @@
+{
+  "name": "refarch-verifier",
+  "version": "0.1.0",
+  "description": "Reference verifier and test vectors for draft-sato-agent-accountability-refarch",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "test": "node --test test/vectors.test.ts",
+    "verify": "node src/cli.ts verify",
+    "digest": "node src/cli.ts digest"
+  }
+}
