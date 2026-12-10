@@ -4,8 +4,8 @@
 
 Individual Submission                                            T. Sato
 Internet-Draft                                            MyAuberge K.K.
-Intended status: Informational                           7 December 2026
-Expires: 10 June 2027
+Intended status: Informational                          10 December 2026
+Expires: 13 June 2027
 
 
    AI Audit Reference Architecture for Post-Hoc Agent Accountability
@@ -51,7 +51,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 10 June 2027.
+   This Internet-Draft will expire on 13 June 2027.
 
 Copyright Notice
 
@@ -90,15 +90,19 @@ Table of Contents
      4.7.  Third-Party Verification
    5.  Use-Limitation Declaration
    6.  Existing Building Blocks
-   7.  Security Considerations
-   8.  Privacy Considerations
-   9.  IANA Considerations
-   10. References
-     10.1.  Normative References
-     10.2.  Informative References
+   7.  Implementation Status
+     7.1.  Reference Verifier and Test Vectors
+   8.  Security Considerations
+   9.  Privacy Considerations
+   10. IANA Considerations
+   11. References
+     11.1.  Normative References
+     11.2.  Informative References
    Appendix A.  Example: A Delegated Booking and Payment
    Appendix B.  Open Issues
-   Appendix C.  Changes since -01
+   Appendix C.  Change Log
+     C.1.  Changes since -02
+     C.2.  Changes since -01
    Author's Address
 
 1.  Introduction
@@ -218,6 +222,21 @@ Table of Contents
    Mandate:  the specific authorization basis and its scope under which
       an Agent or its delegate acts.
 
+   Accountable Role:  where the Principal is an organization, the role
+      within it that answers for a Mandate, recorded separately from the
+      person who confirmed the Mandate on the organization's behalf
+      (Section 4.1).
+
+   Originating Grant:  the grant of authority by a Principal, or by its
+      Accountable Role, from which a Mandate and every Delegation,
+      credential, and session issued under it derive.  It corresponds to
+      a Decision in [EAGF].
+
+   Cumulative Bound:  a limit a Mandate declares on the total of what
+      may be done under one Originating Grant -- a count, a spend, a
+      rate, or similar -- as distinct from a limit on any single action
+      (Section 4.1.1).
+
    Governed Object:  the specific resource instance a Mandate names.
 
    Interaction Identifier:  an identifier scoped to one end-to-end
@@ -298,8 +317,9 @@ Table of Contents
    revocation and that revocation's actual propagation.  Both are real-
    time decisions about whether an action may proceed and are therefore
    out of scope.  This document's role with respect to both is limited
-   to making the revocation-propagation window a recordable fact
-   (Section 4.1.1), not to preventing exploitation of that window.
+   to making them recordable facts: the revocation-propagation window,
+   and the total consumed against a Cumulative Bound across the whole
+   tree (Section 4.1.1).  It does not prevent exploitation of either.
 
    Three further boundaries follow the same pattern.  Session and
    context management -- how an Agent tracks its own conversational or
@@ -336,7 +356,7 @@ Table of Contents
    Privacy is treated as a design constraint on every stage, not as a
    later filter: the disclosure tiers (Section 4.6), the Redactable
    Content Container (Section 4.6), and the retention and correlation
-   rules (Section 8) exist so that an audit can be performed without
+   rules (Section 9) exist so that an audit can be performed without
    indiscriminate disclosure.  Where the tension cannot be fully
    resolved, this document states it explicitly wherever it bears on a
    design choice below.
@@ -440,6 +460,26 @@ Table of Contents
    [EVIDENCE-REQUEST] for requesting evidence from a party that is not
    trusted.  They are cited as candidate realizations, not dependencies.
 
+   Within one trust domain, Section 3.4.5 of [WIMSE-ARCH] already
+   requires that each authenticated request leave a verifiable and
+   inspectable trace, and recommends that audit logs be tamper-evident.
+   It does not say how such a trace can be checked by a party in another
+   trust domain, or by a party that trusts neither the workload nor its
+   operator.  This document takes that requirement as the within-domain
+   baseline and specifies what more is needed once an action crosses
+   domains: a Record Producer distinct from the Agent and the Operator
+   (Section 4.3), an independently held counterparty half
+   (Section 4.2.1), and checks a third party can run (Section 4.7).
+
+   [EAGF] states governance requirements for agent delegation and
+   handoff: what a delegation must carry, which decision authorized an
+   action, who is accountable for it, and whether the status of
+   authority was known when it was used.  Those requirements bear on
+   what the records defined here must contain.  Where this document
+   adopts one of them -- the Accountable Role (Section 4.1), Cumulative
+   Bounds, and status at dispatch (Section 4.1.1) -- it cites [EAGF].
+   It is not a dependency.
+
       +======================+======================================+
       | [AUDIT-ARCH]         | This document                        |
       +======================+======================================+
@@ -487,7 +527,7 @@ Table of Contents
    third party; the delegation chain has a cryptographic layer carried
    in the authorizing credential and a separate, lighter tracing layer;
    and at an organizational boundary the tracing chain can be replaced
-   by an opaque identifier (Section 8).  This document takes that
+   by an opaque identifier (Section 9).  This document takes that
    independent convergence as evidence the underlying requirements are
    real.
 
@@ -596,6 +636,27 @@ Table of Contents
       component correlation checks, revocation scope, and provenance
       chains resolvable by direct lookup rather than reconstruction.
 
+      Authority is not a permission list.  The Mandate's scope, as
+      recorded, MUST state the purpose for which authority was given,
+      the party that gave it, and any exclusions, not only the
+      operations a credential permits.  A list of permitted operations
+      shows what a credential could invoke, not what the authority was
+      for, so a reader given only that list cannot tell an action that
+      was permitted from one that was authorized [EAGF].  Where the
+      authorizing credential carries only operations, the record takes
+      purpose, delegator, and exclusions from the Mandate itself.  The
+      Mandate's format remains out of scope (Section 3).
+
+   *  *Accountable Role*: where the Principal is an organization, the
+      Mandate MUST record the Accountable Role separately from the
+      person who confirmed the Mandate on the organization's behalf.
+      The two can diverge while the Mandate is in force: the person can
+      leave or change position, and the role can be withdrawn or
+      reassigned.  Accountability for an action rests with the
+      Accountable Role, not with the party that caused or performed the
+      action [EAGF].  The identifier of the confirming person follows
+      the pseudonymity rule for identifiers in the chain (Section 9).
+
    *  *Governed Object*: the specific resource instance the Mandate
       names.  This identifier MUST match, unaltered, across the Mandate,
       the declared intent, and the eventual Audit Record.
@@ -654,11 +715,12 @@ Table of Contents
 
    The authority applying to a Governed Object can change during an
    interaction.  It can be granted, raised by a step-up approval,
-   narrowed when a credential is exchanged or delegated, placed on hold
-   pending review, released from hold, revoked, or allowed to expire.
-   In agent systems these changes are frequently driven during execution
-   by the Agent's own decisions, by delegation, or by human interaction,
-   rather than being explicit and predefined.
+   narrowed when a credential is exchanged or delegated, reissued
+   automatically under standing policy, placed on hold pending review,
+   released from hold, left without an Accountable Role, revoked, or
+   allowed to expire.  In agent systems these changes are frequently
+   driven during execution by the Agent's own decisions, by delegation,
+   or by human interaction, rather than being explicit and predefined.
 
    Authority is never changed in place.  Each change is a new,
    separately recorded fact; a reader never has to reason about a
@@ -690,6 +752,57 @@ Table of Contents
    interval between them -- the revocation-propagation window -- is
    therefore recoverable from the record.  Preventing action inside that
    window remains an enforcement matter (Section 3).
+
+   Withdrawal of the Accountable Role (Section 4.1) before an action is
+   dispatched is an Authorization Transition in its own right, and MUST
+   be recorded even when no credential changes.  A credential can remain
+   technically valid after the role that answers for it has been
+   withdrawn; without this entry, an action dispatched in that state
+   would be compared against Authority in Force that still appears to
+   have an accountable owner.
+
+   *Status at dispatch.* For each dispatched action, the record MUST
+   state whether the status of the authority relied on was established
+   at the time of dispatch, from which source, and when that status was
+   obtained.  Where status could not be established, the record MUST say
+   so explicitly rather than omit the point.  A cached indication that
+   authority was valid is not evidence that status was checked at the
+   right moment: at the level of the record, reading a cache and
+   querying the authoritative source look the same [EAGF].  This
+   statement is labelled like any other record content (Section 4.3),
+   and a verifier reports a check that depends on an unestablished
+   status as not evaluated (Section 4.7), never as passed.
+
+   *Cumulative Bounds.* Where a Mandate declares a Cumulative Bound
+   [EAGF], the Authority in Force includes the bound, its unit, and the
+   total consumed under the Originating Grant.  A verifier computes that
+   total from the recorded dispatched attempts and observed effects
+   (Section 4.4), and does not rely on a counter kept by the Agent or
+   the Operator; a stored total is a summary and, like any other, MUST
+   be recomputable (Section 4.6).  A dispatched attempt counts against
+   the bound from the moment of dispatch until an observed effect
+   confirms that it had no effect; an attempt still unconfirmed when its
+   confirmation window closes (Section 4.1) continues to count.
+   Counting only confirmed effects would let an Agent dispatch any
+   number of actions inside one confirmation window.  Every Delegation
+   and session deriving from the Originating Grant, including those held
+   by sub-agents acting in parallel, counts against the same total.
+
+   A Delegation, credential, or session issued automatically under
+   standing policy, without a new grant by the Principal or its
+   Accountable Role, is an Authorization Transition, since it changes
+   the authority in force, but it carries the running total forward
+   unchanged.  Only a new Originating Grant, itself recorded as an
+   Authorization Transition, starts a new total.  Otherwise, reissuing a
+   credential on a schedule would reset the bound each time and remove
+   it in effect.  This rule comes from work on the revision of [EAGF]
+   that follows the version cited here.
+
+   A total that exceeds the declared bound is a detectable finding.
+   Preventing the excess, within one Agent or across a delegation tree,
+   is an enforcement matter (Section 3).  Which party holds the
+   authoritative record of the total when Delegations under one
+   Originating Grant cross trust domains is open (Appendix B).
 
    This document records authorization state; it does not define how
    authorization is granted, exchanged, or revoked.
@@ -729,7 +842,7 @@ Table of Contents
    so each pair of parties can still prove that their halves correspond.
 
    Because the Interaction Identifier enables correlation across every
-   party it reaches, it is also a privacy exposure; Section 8 applies to
+   party it reaches, it is also a privacy exposure; Section 9 applies to
    it.
 
 4.2.  Agent
@@ -877,7 +990,7 @@ Table of Contents
       is established by attestation of the producer's execution
       environment (Section 4.5).  A Record Producer whose environment is
       not attested MUST be declared as operator-controlled, and a
-      verifier treats its records on that basis (Section 7).
+      verifier treats its records on that basis (Section 8).
 
    *  *Non-delegable ordering*: confirmation that a session closed MUST
       NOT be returned before that session's record has actually
@@ -890,7 +1003,10 @@ Table of Contents
       human.  The label is set once.  A later signature, receipt, or
       countersignature never upgrades it, and a misclassified record is
       corrected only by a later record.  Without the label, a signed
-      claim and a signed observation look the same to a verifier.
+      claim and a signed observation look the same to a verifier.  The
+      same holds for the status of authority at dispatch
+      (Section 4.1.1): a record states how that status was known, or
+      that it was not.
 
    Seven distinct trigger classes generate a record, with genuinely
    different real-time constraints:
@@ -1146,7 +1262,7 @@ Table of Contents
       purpose of that processing, so that a data subject's access
       request can be answered from the record without searching
       unrelated records.  The references follow the pseudonymity rule in
-      Section 8.
+      Section 9.
 
    What an Audit Record attests is the conduct of the Agent and its
    Operator: what was dispatched, under which Mandate, and what effect
@@ -1425,6 +1541,16 @@ Table of Contents
    terms match [AAC].  The absent-field case of Bound, above, is its own
    outcome and is not reported as a failure.
 
+   Related work uses several other result vocabularies, including the
+   conformance judgments of [EAGF] (PASS, FAIL, NOT DEMONSTRATED, NOT
+   APPLICABLE).  This document keeps the terms of [AAC] and does not add
+   to them.  Where a check depends on a fact that could not be
+   established -- for example, the status of authority at dispatch
+   (Section 4.1.1) -- the result is _not evaluated_, naming the fact
+   that was missing; this corresponds to NOT DEMONSTRATED in [EAGF].  A
+   verifier MUST NOT report such a check as passed because nothing
+   contradicted it.
+
 5.  Use-Limitation Declaration
 
    Privacy assurances stated only as considerations tend not to survive
@@ -1449,7 +1575,7 @@ Table of Contents
        record, including any prohibited secondary use such as marketing,
        profiling, or scoring of the Principal;
 
-   6.  retention, for each storage tier (Section 8); and
+   6.  retention, for each storage tier (Section 9); and
 
    7.  any additional use beyond the permitted purposes.  No additional
        use is implied by omission.
@@ -1529,7 +1655,57 @@ Table of Contents
       Container, subject to the requirements in Section 4.6.  Not
       dependencies.
 
-7.  Security Considerations
+7.  Implementation Status
+
+   This section is to be removed before publishing as an RFC.
+
+   This section records the status of known implementations of the
+   architecture defined by this specification at the time of posting of
+   this Internet-Draft, and is based on a proposal described in
+   [RFC7942].  The description of implementations in this section is
+   intended to assist the IETF in its decision processes in progressing
+   drafts to RFCs.  Please note that the listing of any individual
+   implementation here does not imply endorsement by the IETF.
+   Furthermore, no effort has been spent to verify the information
+   presented here that was supplied by IETF contributors.  This is not
+   intended as, and must not be construed to be, a catalog of available
+   implementations or their features.  Readers are advised to note that
+   other implementations may exist.
+
+   According to [RFC7942], "this will allow reviewers and working groups
+   to assign due consideration to documents that have the benefit of
+   running code, which may serve as evidence of valuable experimentation
+   and feedback that have made the implemented protocols more mature."
+
+7.1.  Reference Verifier and Test Vectors
+
+   Organization:  The author of this document.
+
+   Implementation:  https://github.com/TomSatoGH/agent-audit-
+      refarch/tree/main/verifier
+
+   Description:  A dependency-free verifier that recomputes the total
+      consumed against a Cumulative Bound from recorded Authorization
+      Transitions, dispatched attempts and observed effects, and reports
+      status at dispatch and Accountable Role withdrawal
+      (Section 4.1.1).  Eleven test vectors in JSON, each with the
+      SHA-256 digest of its canonical (JCS) form and the results a
+      conforming verifier reaches, so that implementations in other
+      languages can compare results.
+
+   Level of maturity:  Prototype.  The record encoding is illustrative;
+      this document does not define one.
+
+   Coverage:  Section 4.1.1 only: Cumulative Bounds, automatic reissue,
+      status at dispatch, and Accountable Role withdrawal.
+
+   Licensing:  BSD-3-Clause.
+
+   Contact:  Tom Sato (tomsato@myauberge.jp)
+
+   Last updated:  December 2026
+
+8.  Security Considerations
 
    The threat model underlying this document treats the Agent as
    untrusted (Section 4.2) and the Operator as not fully trusted (hence
@@ -1558,7 +1734,10 @@ Table of Contents
    nothing about how a human principal's own authority is itself
    established and verified before a Mandate can be issued on its
    behalf.  This is a distinct gap from key-to-principal enrollment, not
-   a restatement of it, and is equally unresolved here.
+   a restatement of it, and is equally unresolved here.  For an
+   organizational Principal, recording the Accountable Role
+   (Section 4.1) names who answers for a Mandate; it does not establish
+   how that role's own authority was granted.
 
    Section 4.2's boundary-observed recording (a tool or service call
    boundary records what it observed, not what the Agent claims) and
@@ -1617,7 +1796,7 @@ Table of Contents
 
    Records this document specifies may need retention well beyond any
    single signing key's or algorithm's expected service life, given the
-   privacy and regulatory tensions named in Section 8.  A conforming
+   privacy and regulatory tensions named in Section 9.  A conforming
    implementation MUST plan for signature and algorithm agility over a
    retained record's full lifetime rather than binding it permanently to
    whatever algorithm family was current at the time of signing; this
@@ -1642,7 +1821,7 @@ Table of Contents
    correctness of the Agent's own decision-making.  These are stated as
    explicit non-goals.
 
-8.  Privacy Considerations
+9.  Privacy Considerations
 
    Two forces are in tension throughout this document (Section 3):
    tamper-evident evidence, and privacy principles including retention
@@ -1696,7 +1875,7 @@ Table of Contents
    time of removal, never the content.  The Anchored Block and
    registered receipts carry only digests and may need to be retained
    longer than the content they reference; the algorithm-agility
-   requirement in Section 7 applies to them.  Retaining content beyond
+   requirement in Section 8 applies to them.  Retaining content beyond
    its declared period is itself a recordable fact.
 
    *Identifiers in the chain.* Identifiers carried inside the tamper-
@@ -1732,13 +1911,13 @@ Table of Contents
    parties and does not require either to expose its internal chain to
    the other.
 
-9.  IANA Considerations
+10.  IANA Considerations
 
    This document has no IANA actions.
 
-10.  References
+11.  References
 
-10.1.  Normative References
+11.1.  Normative References
 
    [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119,
@@ -1754,7 +1933,7 @@ Table of Contents
               Architecture", RFC 9334, DOI 10.17487/RFC9334, January
               2023, <https://www.rfc-editor.org/info/rfc9334>.
 
-10.2.  Informative References
+11.2.  Informative References
 
    [AAC]      Mih, S., Sato, T., Schrock, I., Bu, S., and A. Sokolov,
               "Agent Accountability: Composition and Conformance", Work
@@ -1773,15 +1952,21 @@ Table of Contents
 
    [CAPSULE]  Mih, S., "An Agent Action Capsule Profile for SCITT", Work
               in Progress, Internet-Draft, draft-mih-scitt-agent-action-
-              capsule-05, 26 September 2026,
+              capsule-06, 24 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-mih-scitt-
-              agent-action-capsule-05>.
+              agent-action-capsule-06>.
 
    [CLL]      Mih, S., "The Checkpointed Local Log (CLL)", Work in
               Progress, Internet-Draft, draft-mih-scitt-checkpointed-
               local-log-02, 13 October 2026,
               <https://datatracker.ietf.org/doc/html/draft-mih-scitt-
               checkpointed-local-log-02>.
+
+   [EAGF]     Luna, D., "Semantic Governance Requirements for AI Agent
+              Delegation and Handoff", Work in Progress, Internet-Draft,
+              draft-luna-eagf-agent-delegation-semantics-04, 27 November
+              2026, <https://datatracker.ietf.org/doc/html/draft-luna-
+              eagf-agent-delegation-semantics-04>.
 
    [EVIDENCE-REQUEST]
               Mih, S., "An Interaction Model for Requesting Verifiable
@@ -1805,6 +1990,11 @@ Table of Contents
               Internet-Draft, draft-ietf-oauth-identity-chaining-17, 19
               July 2026, <https://datatracker.ietf.org/doc/html/draft-
               ietf-oauth-identity-chaining-17>.
+
+   [RFC7942]  Sheffer, Y. and A. Farrel, "Improving Awareness of Running
+              Code: The Implementation Status Section", BCP 205,
+              RFC 7942, DOI 10.17487/RFC7942, July 2016,
+              <https://www.rfc-editor.org/info/rfc7942>.
 
    [RFC8693]  Jones, M., Nadalin, A., Campbell, B., Ed., Bradley, J.,
               and C. Mortimore, "OAuth 2.0 Token Exchange", RFC 8693,
@@ -1875,7 +2065,7 @@ Appendix A.  Example: A Delegated Booking and Payment
        Interaction Identifier H receives is specific to H, and the
        outbound tracing context is replaced by an opaque identifier, so
        H cannot link this booking to Alice's other interactions
-       (Section 4.1.2, Section 8).  The two sides jointly derive a
+       (Section 4.1.2, Section 9).  The two sides jointly derive a
        correlation artifact that neither could produce alone
        (Section 4.2.1).
 
@@ -2005,7 +2195,7 @@ Appendix B.  Open Issues
       third release class belongs in this document or a deployment/
       retention deliverable is undecided.
 
-   *  *Retention period sizing.* Section 8 requires a declared retention
+   *  *Retention period sizing.* Section 9 requires a declared retention
       period for each content-bearing tier but gives no guidance on
       choosing one, or on reconciling a regulatory minimum with an
       erasure obligation that arrives earlier.
@@ -2024,15 +2214,33 @@ Appendix B.  Open Issues
       unsettled in adjacent work.
 
    *  *Signature-to-principal binding ("enrollment")* -- named in
-      Section 7, not closed.
+      Section 8, not closed.
 
-   *  *Human-authority root bootstrapping* -- named in Section 7 as a
+   *  *Human-authority root bootstrapping* -- named in Section 8 as a
       distinct gap from key-to-principal enrollment: this document
       assumes a human Principal's own root authority is simply given,
       and does not address how that authority is itself established and
-      verified before a Mandate can be issued on its behalf.
+      verified before a Mandate can be issued on its behalf.  Narrowed
+      for organizational Principals: the Accountable Role (Section 4.1)
+      is now recorded, but how that role's own authority is established
+      remains open.
 
-   *  *Denial of service* -- named in Section 7, not closed beyond the
+   *  *Cumulative totals across trust domains.* Section 4.1.1 requires
+      the total consumed against a Cumulative Bound to be computed from
+      records, across every Delegation and session under one Originating
+      Grant.  When those Delegations cross trust domains, each domain
+      holds only its own records.  Which party holds the authoritative
+      total, and how a verifier in one domain obtains the attempts
+      recorded in another without either side exposing its internal
+      chain (Section 9), is not yet specified.  One option is that the
+      party that recorded the Originating Grant holds the authoritative
+      total, and each other domain reports its dispatched attempts and
+      observed effects to that party.  Under this document, such reports
+      would themselves have to be verifiable records, so that the total
+      remains recomputable rather than a sum of claims; how they are
+      carried is left open.
+
+   *  *Denial of service* -- named in Section 8, not closed beyond the
       delegation-depth ceiling already listed above.  Whether expensive
       verification work can be forced ahead of cheap structural checks,
       and whether a Record Producer or its registration target can be
@@ -2078,9 +2286,59 @@ Appendix B.  Open Issues
       a cycle.  Neither target has been modeled; both are named as
       informed starting points, not as findings.
 
-Appendix C.  Changes since -01
+Appendix C.  Change Log
 
    This section is to be removed before publishing as an RFC.
+
+C.1.  Changes since -02
+
+   *  Section 4.1: for an organizational Principal, the Mandate records
+      the Accountable Role separately from the person who confirmed it.
+      The Mandate's recorded scope states purpose, delegator, and
+      exclusions, not only permitted operations.
+
+   *  Section 4.1.1: withdrawal of the Accountable Role before dispatch
+      is an Authorization Transition in its own right.  Automatic
+      reissue under standing policy added to the list of transitions.
+
+   *  Section 4.1.1: Cumulative Bounds.  The total consumed under an
+      Originating Grant is part of the Authority in Force, computed by
+      the verifier from records; attempts count from dispatch until
+      confirmed to have had no effect; Delegations and parallel sub-
+      agents count against the same total.  Exceeding a bound is a
+      recordable finding; preventing it stays out of scope (Section 3
+      updated to match).
+
+   *  Section 4.1.1: automatic reissue does not reset a Cumulative
+      Bound; only a new Originating Grant does.  The rule comes from
+      work on a later revision of [EAGF].
+
+   *  Section 4.1.1 and Section 4.3: each dispatched action records
+      whether the status of its authority was established at dispatch,
+      from where, and when; a cached valid flag is not evidence that
+      status was checked.
+
+   *  Section 4.7: note on other result vocabularies; this document
+      keeps the terms of [AAC], and a fact that could not be established
+      is reported as not evaluated (NOT DEMONSTRATED in [EAGF]).
+
+   *  Section 2: Accountable Role, Originating Grant, and Cumulative
+      Bound defined.
+
+   *  Section 3.2: Section 3.4.5 of [WIMSE-ARCH] cited as the within-
+      domain audit-trail baseline this document extends across domains;
+      [EAGF] cited where its requirements are adopted.
+
+   *  New Section 7 ([RFC7942]).
+
+   *  Section 8 and Appendix B: human-authority root narrowed for
+      organizational Principals; new open issue on cumulative totals
+      across trust domains, with one option for where the authoritative
+      total is held.
+
+   *  References: [CAPSULE] updated to -06; added [EAGF] and [RFC7942].
+
+C.2.  Changes since -01
 
    *  Abstract, Section 1, and Section 3.2: repositioned as one
       concrete, implementable instantiation that remains independent of
@@ -2155,7 +2413,7 @@ Appendix C.  Changes since -01
       unkeyed inner chain alone is not sufficient.  Section 4.5:
       registration may be per record or batched.
 
-   *  Section 7: key-compromise remediation by disclosure rather than
+   *  Section 8: key-compromise remediation by disclosure rather than
       re-signing; superseded keys retained; residual risk of an
       operator-controlled producer stated.
 
@@ -2198,10 +2456,10 @@ Appendix C.  Changes since -01
    *  Section 3.2: relationship to [AAC] stated, with author overlap
       disclosed.  Aligned with it on the Salted Commitment versus keyed
       equivalence distinction (Section 2), hiding commitments for
-      Principal references (Section 8), the Accepted and Ordering
+      Principal references (Section 9), the Accepted and Ordering
       checks, and non-binary verification results (Section 4.7).
 
-   *  Section 8: added disclosure-by-purpose, retention, and
+   *  Section 9: added disclosure-by-purpose, retention, and
       pseudonymous in-chain identifier requirements; adopted the opaque
       egress identifier at organizational boundaries as a SHOULD (closes
       the former correlation-metadata open issue).
