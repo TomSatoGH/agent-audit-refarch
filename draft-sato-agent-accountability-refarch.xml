@@ -58,6 +58,17 @@
       records between parties is bound to a signed, purpose-limited
       Use-Limitation Declaration.</t>
     </abstract>
+
+    <note removeInRFC="true">
+      <name>About This Document</name>
+      <t>Status information for this document may be found at
+      <eref target="https://datatracker.ietf.org/doc/draft-sato-agent-accountability-refarch/"/>.</t>
+      <t>The editor's copy of this document is at
+      <eref target="https://TomSatoGH.github.io/agent-audit-refarch/"/>.
+      Source for this draft, the reference verifier and its test vectors
+      (<xref target="implstatus"/>), and an issue tracker can be found at
+      <eref target="https://github.com/TomSatoGH/agent-audit-refarch"/>.</t>
+    </note>
   </front>
 
   <middle>
@@ -1583,8 +1594,6 @@
       benefit of running code, which may serve as evidence of valuable
       experimentation and feedback that have made the implemented protocols
       more mature."</t>
-      <!-- Before posting: merge draft-03 into main so the verifier URL
-           below resolves, and confirm the vectors pass at that commit. -->
       <section anchor="impl-reference">
         <name>Reference Verifier and Test Vectors</name>
         <dl newline="false" spacing="normal">
@@ -1998,13 +2007,13 @@
           <seriesInfo name="RFC" value="7942"/>
           <seriesInfo name="DOI" value="10.17487/RFC7942"/>
         </reference>
-        <reference anchor="CLL" target="https://datatracker.ietf.org/doc/html/draft-mih-scitt-checkpointed-local-log-02">
+        <reference anchor="CLL" target="https://datatracker.ietf.org/doc/html/draft-mih-scitt-checkpointed-local-log-03">
           <front>
             <title>The Checkpointed Local Log (CLL)</title>
             <author fullname="Steven Mih" initials="S." surname="Mih"/>
-            <date day="13" month="October" year="2026"/>
+            <date day="7" month="December" year="2026"/>
           </front>
-          <seriesInfo name="Internet-Draft" value="draft-mih-scitt-checkpointed-local-log-02"/>
+          <seriesInfo name="Internet-Draft" value="draft-mih-scitt-checkpointed-local-log-03"/>
         </reference>
         <reference anchor="EVIDENCE-REQUEST" target="https://datatracker.ietf.org/doc/html/draft-mih-agent-evidence-request-03">
           <front>
@@ -2302,12 +2311,14 @@
           baseline this document extends across domains;
           <xref target="EAGF"/> cited where its requirements are
           adopted.</t></li>
-          <li><t>New <xref target="implstatus"/> (<xref target="RFC7942"/>).</t></li>
+          <li><t>New <xref target="implstatus"/> (<xref target="RFC7942"/>).
+          New "About This Document" note with links to the editor's copy and
+          the source repository.</t></li>
           <li><t><xref target="security"/> and <xref target="openissues"/>:
           human-authority root narrowed for organizational Principals; new
           open issue on cumulative totals across trust domains, with one
           option for where the authoritative total is held.</t></li>
-          <li><t>References: <xref target="CAPSULE"/> updated to -06; added
+          <li><t>References: <xref target="CAPSULE"/> updated to -06 and <xref target="CLL"/> to -03; added
           <xref target="EAGF"/> and <xref target="RFC7942"/>.</t></li>
         </ul>
       </section>
