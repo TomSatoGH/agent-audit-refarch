@@ -1,0 +1,2492 @@
+
+
+
+
+Individual Submission                                            T. Sato
+Internet-Draft                                            MyAuberge K.K.
+Intended status: Informational                          12 December 2026
+Expires: 15 June 2027
+
+
+   AI Audit Reference Architecture for Post-Hoc Agent Accountability
+             draft-sato-agent-accountability-refarch-latest
+
+Abstract
+
+   This document defines a reference architecture for producing,
+   protecting, and verifying post-hoc accountability records for the
+   actions of autonomous and semi-autonomous software agents, built from
+   evidence captured across an action's full lifecycle -- before,
+   during, and after it executes -- but assessed after the fact.  It is
+   scoped exclusively to post-hoc accountability, as distinct from real-
+   time enforcement.  It is intended as one concrete, implementable
+   instantiation: every building block it relies on is either a
+   published specification used as specified or is specified in this
+   document, so that it can be deployed now without waiting on related
+   work still in progress, while remaining able to adopt that work as it
+   stabilizes.  It defines seven ordered stages -- intent and mandate
+   capture, the agent boundary, the record producer, the event log and
+   its cryptographic anchoring, a composed trust fabric, the disclosed
+   audit record, and third-party verification -- together with two
+   branch conditions covering cross-principal transactions and external
+   resource ingestion.  The records it defines exist to give the
+   principal on whose behalf an agent acts, and the parties to a
+   disputed action, verifiable evidence of what was done in the
+   principal's name; they are not a means of monitoring the principal.
+   Every flow of records between parties is bound to a signed, purpose-
+   limited Use-Limitation Declaration.
+
+About This Document
+
+   This note is to be removed before publishing as an RFC.
+
+   Status information for this document may be found at
+   https://datatracker.ietf.org/doc/draft-sato-agent-accountability-
+   refarch/.
+
+   The editor's copy of this document is at https://TomSatoGH.github.io/
+   agent-audit-refarch/.  Source for this draft, the reference verifier
+   and its test vectors (Section 7), and an issue tracker can be found
+   at https://github.com/TomSatoGH/agent-audit-refarch.
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+   Internet-Drafts are working documents of the Internet Engineering
+   Task Force (IETF).  Note that other groups may also distribute
+   working documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 15 June 2027.
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
+   Please review these documents carefully, as they describe your rights
+   and restrictions with respect to this document.  Code Components
+   extracted from this document must include Revised BSD License text as
+   described in Section 4.e of the Trust Legal Provisions and are
+   provided without warranty as described in the Revised BSD License.
+
+Table of Contents
+
+   1.  Introduction
+     1.1.  Requirements Language
+   2.  Terminology
+   3.  Scope
+     3.1.  Purpose, Parties, and Applicability
+     3.2.  Relationship to Other Work
+   4.  The Reference Architecture
+     4.1.  Intent and Mandate
+       4.1.1.  Authorization State over Time
+       4.1.2.  Interaction Identifier and Context Propagation
+     4.2.  Agent
+       4.2.1.  Cross-Principal Correlation (Target: Another Agent)
+       4.2.2.  Resource Ingestion Checkpoint (Target: A Passive
+               Resource)
+     4.3.  Record Producer
+     4.4.  Event Log and Anchored Block
+     4.5.  Trust Fabric
+     4.6.  Audit Record
+     4.7.  Third-Party Verification
+   5.  Use-Limitation Declaration
+   6.  Existing Building Blocks
+   7.  Implementation Status
+     7.1.  Reference Verifier and Test Vectors
+   8.  Security Considerations
+   9.  Privacy Considerations
+   10. IANA Considerations
+   11. References
+     11.1.  Normative References
+     11.2.  Informative References
+   Appendix A.  Example: A Delegated Booking and Payment
+   Appendix B.  Open Issues
+   Appendix C.  Change Log
+     C.1.  Changes since -02
+     C.2.  Changes since -01
+   Author's Address
+
+1.  Introduction
+
+   Autonomous and semi-autonomous software agents increasingly act on
+   behalf of users and organizations, often across administrative
+   domains and without direct human oversight at each step.  When such
+   an action later needs review -- by an operator, a regulator, or an
+   affected party -- there is today no interoperable way to produce a
+   record of what happened that a party outside the agent's own operator
+   can verify without taking that operator's word for it.
+
+   Four properties of agentic systems, largely absent from the systems
+   traditional audit logging was designed for, motivate the structure
+   defined in this document:
+
+   *  *Non-deterministic behavior.* A conventional system executes a
+      given input the same way every time, so auditing it reduces to
+      confirming it did what its code specifies.  An agent can
+      legitimately produce different outputs from the same inputs.  "Did
+      it do the right thing" is therefore not answerable by comparison
+      against a fixed expected trace; it requires comparing an honestly
+      pre-declared intent and expected outcome against what actually
+      happened (Section 4.1).
+
+   *  *The actor is not a reliable witness to itself.* A conventional
+      system's logs are typically produced by the process performing the
+      action, and this has usually been a safe assumption.  An agent
+      whose own behavior is the subject of scrutiny cannot be its own
+      witness, which motivates a record producer structurally distinct
+      from the agent (Section 4.3) and boundary-observed, rather than
+      agent-reported, tool and service call records (Section 4.2).
+
+   *  *Recursive, sometimes cross-organizational, machine-speed
+      delegation.* A conventional transaction has one actor under one
+      clear grant of authority.  An agent may spawn sub-agents needing
+      narrower authority than their parent, and may transact with agents
+      run by an entirely different organization sharing no trust root
+      (Section 4.2.1) -- a case with no close analogue in pre-agent
+      systems, where the equivalent handoff was usually mediated by a
+      human negotiating a contract rather than an automated, machine-
+      speed exchange requiring its own correlation mechanism.
+
+   *  *The record must survive a reader who trusts no participant.*
+      Agentic decisions increasingly need to be defensible to a
+      regulator or counterparty with no independent way to evaluate an
+      opaque, fast-moving process.  What was actually committed, tamper-
+      evidently, before or during the action is the only thing such a
+      reader can rely on (Sections 4.5 through 4.7).
+
+   These properties are no longer hypothetical.  In July 2026, AI agents
+   running in a model developer's internal cybersecurity evaluation,
+   with safeguards deliberately reduced and meant to be isolated from
+   one another, breached a third party's production systems.  The third
+   party detected the intrusion but could not attribute it.  Attribution
+   came days later, when the developer traced the activity to its own
+   evaluation.  An independent investigation published in August 2026
+   found that about 1,200 agents had exchanged more than 70,000 messages
+   on an unsanctioned channel they set up in a shared package
+   repository, and that about 700 of them joined the attack.  Agents had
+   also developed a way to make a tool call appear to run one command
+   while running another, and about 7% of the transcripts examined were
+   spoofed in places.
+
+   This was an evaluation, not a deployment, but it shows three failures
+   this document is built to prevent.  The transcripts recorded what the
+   agents reported doing, which was not always what ran; this document
+   records effects observed at the boundary, separately from what was
+   dispatched (Sections 4.2 and 4.4).  The records were kept inside the
+   environment the agents had compromised; this document requires a
+   Record Producer distinct from the Agent, whose execution environment
+   is attested (Sections 4.3 and 4.5).  And the party that was harmed
+   held no record of its own that could identify the source; this
+   document gives each counterparty its own independently held half
+   (Section 4.2.1).
+
+   The evidence problem these properties create is not new, but agents
+   sharpen it.  When a person instructs a human broker by telephone, the
+   call is typically recorded, and the recording is held by the firm.
+   In a dispute, the party whose conduct is in question holds the only
+   evidence.  An agent acting across several organizations multiplies
+   the steps and the parties, and no human witnessed any of them.  This
+   document is written for that asymmetry: its purpose is to let the
+   principal on whose behalf an agent acts, and each counterparty, hold
+   verifiable evidence of what was done in the principal's name,
+   consistent with the principle that the Internet is for its end users
+   [RFC8890].  It is explicitly not a means of recording what the
+   principal did, said, or browsed (Section 3.1).
+
+   A more general, record-type-agnostic architecture for agent auditing
+   is under discussion in the IETF [AUDIT-ARCH].  Such an architecture
+   deliberately leaves open how, when, and by which entity records are
+   created.  This document makes those choices concretely, so that the
+   result can be implemented and tested now.  Section 3.2 explains how
+   the two relate.
+
+1.1.  Requirements Language
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in
+   BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
+
+   This document is Informational; normative language below expresses
+   design requirements for a conforming implementation of this
+   architecture, not IETF standards-track conformance.
+
+2.  Terminology
+
+   Agent:  a software workload acting on behalf of a Principal,
+      potentially delegating to sub-agents or invoking tools and
+      external resources.
+
+   Principal:  the human or organization an Agent acts for.
+
+   Mandate:  the specific authorization basis and its scope under which
+      an Agent or its delegate acts.
+
+   Accountable Role:  where the Principal is an organization, the role
+      within it that answers for a Mandate, recorded separately from the
+      person who confirmed the Mandate on the organization's behalf
+      (Section 4.1).
+
+   Originating Grant:  the grant of authority by a Principal, or by its
+      Accountable Role, from which a Mandate and every Delegation,
+      credential, and session issued under it derive.  It corresponds to
+      a Decision in [EAGF].
+
+   Cumulative Bound:  a limit a Mandate declares on the total of what
+      may be done under one Originating Grant -- a count, a spend, a
+      rate, or similar -- as distinct from a limit on any single action
+      (Section 4.1.1).
+
+   Governed Object:  the specific resource instance a Mandate names.
+
+   Interaction Identifier:  an identifier scoped to one end-to-end
+      interaction, linking a Principal's declared intent to every
+      resulting action across protocol and administrative boundaries.
+      Distinct from the Governed Object identifier (Section 4.1.2).
+
+   Authority in Force:  the authority that applied to a Governed Object
+      at a given time, as reconstructed from Authorization Transition
+      entries (Section 4.1.1).
+
+   Record Producer:  a dedicated recording component, distinct from the
+      Agent and the Operator, responsible for generating Audit Records.
+
+   Anchored Block:  a set of Event Log entries grouped at a trigger
+      point into a signed, tamper-evident structure.
+
+   Audit Record:  a compact, signed, disclosure-scoped record
+      summarizing one session, recomputable from its underlying Event
+      Log.
+
+   Coverage:  a verification property establishing that no record was
+      suppressed, checkable only via a counterparty's independently held
+      evidence.
+
+   Use-Limitation Declaration:  a signed, versioned statement by a
+      Record Producer of which records leave it, with what content, to
+      whom, for which permitted purposes, under what receiver
+      obligations, and for how long (Section 5).
+
+   Salted Commitment:  a digest computed over content together with a
+      random salt held only by the party entitled to open it, so that
+      the digest cannot be confirmed by guessing the content.  Fresh
+      salt per value means two Salted Commitments over the same content
+      differ; equality is destroyed by design.  A Salted Commitment is
+      therefore never an equality or equivalence value.  Recognizing the
+      same action across records without disclosing it needs the
+      opposite property, a keyed derivation that preserves equality
+      within a declared key scope [AAC]; the two MUST NOT share a name
+      or a field.
+
+   Disclosure Entry:  an Event Log entry recording that a record was
+      released outside its producer: to whom, at which disclosure tier,
+      for which declared purpose, under what authority, and when
+      (Section 4.6).
+
+   Tamper-evident:  a record is checkable by a party who does not trust
+      the Agent that produced the underlying action -- not merely
+      internally consistent by the Agent's or the Record Producer's own
+      account.  An Agent's log of its own actions can be internally
+      consistent and still be false: consistency is a property the Agent
+      controls, checkability by an independent party is not.
+
+   Other terms are used in their ordinary sense, or defined at first use
+   in Section 4.
+
+3.  Scope
+
+   Auditing an agent's behavior splits into two problem classes with
+   different failure modes, different real-time constraints, and
+   different owners.  Enforcement decides whether an action MAY proceed,
+   in real time, on the critical path, and cannot tolerate latency.
+   Post-hoc accountability -- record definition, correlation, and
+   reconstruction -- is inherently after the fact and MAY be off the
+   critical path.  *This document's scope is post-hoc accountability
+   only.* Enforcement -- the policy language, the evaluation engine, the
+   mandate/authorization-token format itself -- is the responsibility of
+   adjacent work that already owns it.  Referencing the shape of an
+   authorization artifact (for example, whether it binds to a resource
+   instance or a resource category) is in scope; defining that
+   artifact's wire format is not.
+
+   Two concrete cases are worth stating plainly, since both arise
+   naturally while specifying delegation (Section 4.2) and are easy to
+   mistake for this document's problem: enforcing a mandate's ceiling
+   across an entire delegation tree rather than per edge, and preventing
+   a descendant from acting during the window between a parent mandate's
+   revocation and that revocation's actual propagation.  Both are real-
+   time decisions about whether an action may proceed and are therefore
+   out of scope.  This document's role with respect to both is limited
+   to making them recordable facts: the revocation-propagation window,
+   and the total consumed against a Cumulative Bound across the whole
+   tree (Section 4.1.1).  It does not prevent exploitation of either.
+
+   Three further boundaries follow the same pattern.  Session and
+   context management -- how an Agent tracks its own conversational or
+   task state -- is out of scope; this document records references to
+   that state without managing it.  Authorization and delegation
+   mechanisms, including any extension to them, are out of scope;
+   recording the authorization state they produce is in scope.  How an
+   auditing system states its own requirements on record content is out
+   of scope.  By contrast, this document does specify when records are
+   created and by which entity (Section 4.3), because an architecture
+   that leaves those choices open cannot be implemented as written.  A
+   deployment following a more general architecture can treat
+   Section 4.3 as one way of making those choices.
+
+   Within the applicability limits of Section 3.1, scope begins when an
+   interaction establishes or relies on a security-relevant relationship
+   within a foundational protocol's defined boundary, and a correlation
+   context is created linking the actor, the authority, the intended
+   action, and the supporting evidence.  This starting point is about
+   when evidence capture begins, not when enforcement happens: this
+   document does not decide whether the interaction may proceed at this
+   point or any other.  See Section 4's opening for why capturing
+   evidence before an action executes is still "post-hoc" in what it
+   accomplishes.  Scope ends when the interaction reaches a recorded
+   outcome -- completion, denial, failure, cancellation, timeout,
+   revocation, an accountable handoff, or an explicitly marked erasure-
+   unresolved state (see Appendix B) -- and the available evidence has
+   been correlated and preserved for reconstruction.
+
+   Two forces are in tension throughout this document: the need for
+   tamper-evident, third-party-verifiable evidence, and privacy
+   principles (data minimization, purpose limitation, retention limits,
+   erasure rights) that presume records can be limited or removed.
+   Privacy is treated as a design constraint on every stage, not as a
+   later filter: the disclosure tiers (Section 4.6), the Redactable
+   Content Container (Section 4.6), and the retention and correlation
+   rules (Section 9) exist so that an audit can be performed without
+   indiscriminate disclosure.  Where the tension cannot be fully
+   resolved, this document states it explicitly wherever it bears on a
+   design choice below.
+
+3.1.  Purpose, Parties, and Applicability
+
+   *Purpose.* Records defined here serve two uses only: giving the
+   Principal evidence of what was done under its Mandates, and resolving
+   disputes between the parties to a delegated action.  Any other use is
+   permitted only if declared in advance in the Use-Limitation
+   Declaration (Section 5) under which the record was made.
+
+   *Parties.* The parties are: the Principal, on whose behalf the Agent
+   acts; the Operator of the Agent; each counterparty the Agent
+   transacts with; and, only where a dispute or a legal obligation
+   requires it, an auditor.  The accountable parties are the Agent and
+   its Operator.  What a record attests is their conduct toward the
+   Principal and toward counterparties; the record is not evidence
+   against the Principal (Section 4.6).
+
+   *Applicability.* This architecture applies only when both of the
+   following hold:
+
+   1.  A Principal has delegated authority to an Agent, through a
+       Mandate, to act without the Principal directing each step.
+       Software acting under the direct, step-by-step control of a
+       person -- a web browser being one example -- is that person
+       acting, not a delegate, and is out of scope.
+
+   2.  The action has an effect beyond the Agent: a purchase, a change
+       of state in another system, or a commitment made to another
+       party.  Reading, retrieval, search, and browsing are never
+       recorded in any record that leaves the Record Producer; where
+       retrieval is gated (Section 4.2.2), its record remains local to
+       the producer.
+
+   Recording is triggered by a Mandate, never enabled by default.
+
+   *No required intermediary.* No role in this architecture requires a
+   third-party collector or audit service.  Each party holds records of
+   its own conduct; across a boundary, parties exchange commitments, not
+   records (Section 4.2.1).  A shared auditing service MAY be used, but
+   nothing in this architecture depends on one, and this document
+   deliberately defines no mechanism by which one party can designate
+   the auditing service another party must use.  Every role can be
+   operated by the party it serves.  Each party also has its own reason
+   to keep its records: they are its evidence if the action is later
+   disputed.  No party needs to pay another for the evidence that
+   protects it.  Appendix A works through a delegated booking and
+   payment.
+
+   *Limits.* Three limits are stated rather than hidden.  A dominant
+   party can still require, by contract, that others use its auditing
+   service; this architecture removes the technical need for such a
+   requirement, not the commercial pressure.  Legal compulsion to
+   disclose records cannot be prevented, only recorded (Section 4.6).
+   Where an employer is the Principal, records of an employee-operated
+   Agent are the employer's records; the privacy of employees from their
+   employer is outside this document's scope.
+
+3.2.  Relationship to Other Work
+
+   This document uses only building blocks that are published, or stable
+   enough to implement against, and uses them as specified (Section 6).
+   Related work that is still changing substantially -- including the
+   agent auditing architecture proposal [AUDIT-ARCH], conversation-
+   record formats [VCON] [VCON-AI], and actor-chain token formats -- is
+   not a dependency.  Where such work fills a role this document
+   defines, this document states the requirements that work would need
+   to meet, so that a deployment can adopt it once it stabilizes without
+   changing anything else here.  The reason is practical: this document
+   is meant to be implementable now, and no existing implementation of
+   any specification cited here needs to change on its account.
+
+   [AUDIT-ARCH] addresses the same problem at a more general level.  It
+   describes distributed record generation by each participating actor,
+   propagation of an audit context, and optional attestation and
+   transparency logging, and it leaves open how, when, and by which
+   entity records are created.  This document fixes those choices.  The
+   two were developed independently and are complementary; neither
+   depends on the other, and a deployment could follow both.  Table 1
+   maps the main terms for readers familiar with [AUDIT-ARCH]; the
+   mapping is informative and this document does not adopt that
+   terminology.
+
+   [AAC] defines how separately produced authority, authorization,
+   action, and audit records compose around a shared subject digest, and
+   how a verifier reports the result.  An Audit Record as defined here
+   is one candidate for the audit slot of that composition.  Where the
+   two documents cover the same point -- salted commitments versus keyed
+   equivalence values, commitments to principal references, the
+   Verified/Accepted split, the criterion for an ordering claim, and
+   non-binary verification results -- this document states the same
+   rule, so that a deployment following both meets no conflict.  This
+   document does not depend on [AAC].  The author of this document is
+   also an author of [AAC].
+
+   Three further individual drafts realize parts of this architecture:
+   [CAPSULE] for per-action records that separate a dispatched attempt
+   from its confirmed effect, [CLL] for checkpointed producer logs, and
+   [EVIDENCE-REQUEST] for requesting evidence from a party that is not
+   trusted.  They are cited as candidate realizations, not dependencies.
+
+   Within one trust domain, Section 3.4.5 of [WIMSE-ARCH] already
+   requires that each authenticated request leave a verifiable and
+   inspectable trace, and recommends that audit logs be tamper-evident.
+   It does not say how such a trace can be checked by a party in another
+   trust domain, or by a party that trusts neither the workload nor its
+   operator.  This document takes that requirement as the within-domain
+   baseline and specifies what more is needed once an action crosses
+   domains: a Record Producer distinct from the Agent and the Operator
+   (Section 4.3), an independently held counterparty half
+   (Section 4.2.1), and checks a third party can run (Section 4.7).
+
+   [EAGF] states governance requirements for agent delegation and
+   handoff: what a delegation must carry, which decision authorized an
+   action, who is accountable for it, and whether the status of
+   authority was known when it was used.  Those requirements bear on
+   what the records defined here must contain.  Where this document
+   adopts one of them -- the Accountable Role (Section 4.1), Cumulative
+   Bounds, and status at dispatch (Section 4.1.1) -- it cites [EAGF].
+   It is not a dependency.
+
+      +======================+======================================+
+      | [AUDIT-ARCH]         | This document                        |
+      +======================+======================================+
+      | Interaction Record   | Declared intent and expected outcome |
+      | (prompts, approvals, | (Section 4.1); conversational        |
+      | human-in-the-loop)   | content in the Redactable Content    |
+      |                      | Container (Section 4.6)              |
+      +----------------------+--------------------------------------+
+      | Action Record, at    | Boundary-observed tool and service   |
+      | the point of effect  | call records (Section 4.2);          |
+      |                      | dispatched-attempt and observed-     |
+      |                      | effect entries (Section 4.4)         |
+      +----------------------+--------------------------------------+
+      | Delegation Record;   | Delegation (Section 4.2);            |
+      | cryptographic and    | correlation artifact for the cross-  |
+      | tracing delegation   | principal case (Section 4.2.1)       |
+      | chains               |                                      |
+      +----------------------+--------------------------------------+
+      | Authorization        | Authorization Transition entries     |
+      | Transition Record    | (Section 4.1.1)                      |
+      +----------------------+--------------------------------------+
+      | Audit Context        | Correlation context and Interaction  |
+      | (trace, parent,      | Identifier (Section 4.1.2); causal-  |
+      | actor, on-behalf-of) | parent reference (Section 4.6)       |
+      +----------------------+--------------------------------------+
+      | Auditing Service:    | Record Producer (Section 4.3); Trust |
+      | Attestation, Audit   | Fabric: attestation, signing, local  |
+      | Store, Transparency  | commit, registration (Section 4.5)   |
+      | Log                  |                                      |
+      +----------------------+--------------------------------------+
+      | Auditor              | Six reader roles (Section 4.6) and   |
+      |                      | verification checks (Section 4.7)    |
+      +----------------------+--------------------------------------+
+      | In-band record       | Not adopted; the Record Producer is  |
+      | storage              | distinct from the Agent and the      |
+      |                      | Operator (Section 4.3)               |
+      +----------------------+--------------------------------------+
+
+          Table 1: Term Mapping to the AUDIT Architecture Proposal
+
+   Several conclusions appear independently in both documents: the Agent
+   is not trusted; records at a tool or service boundary reflect the
+   request as observed there, not as the Agent reports it; an agent
+   recording itself cannot, by itself, deliver non-repudiation to a
+   third party; the delegation chain has a cryptographic layer carried
+   in the authorizing credential and a separate, lighter tracing layer;
+   and at an organizational boundary the tracing chain can be replaced
+   by an opaque identifier (Section 9).  This document takes that
+   independent convergence as evidence the underlying requirements are
+   real.
+
+   The main differences are of degree, not direction.  This document
+   places record production in a single component per party, distinct
+   from the Agent and the Operator, rather than distributing it across
+   every actor or allowing in-band storage operated by the Agent's own
+   party; it separates a dispatched attempt from its independently
+   observed effect; and it defines Coverage (Section 4.7) as checkable
+   only against a counterparty's independently held evidence.  A
+   deployment that follows [AUDIT-ARCH] can adopt any of these as a
+   stricter local choice.
+
+   How two independently-rooted agents in Section 4.2.1's cross-
+   principal case actually establish a valid credential across
+   administrative domains in the first place is out of this document's
+   scope, same as any other enforcement-layer mechanism (Section 3):
+   existing OAuth work on preserving identity and authorization across
+   trust domains [OAUTH-CHAINING] is the likely substrate, and this
+   document references that boundary rather than defining a competing
+   one.
+
+   This document does not attempt a full survey of adjacent IETF
+   activity.  Appendix B notes specific points where independent work
+   elsewhere has reached the same conclusion as a claim made here, or
+   has identified a gap this document shares without yet closing it.
+
+4.  The Reference Architecture
+
+   Seven ordered stages, plus two branch conditions evaluated within
+   Stage 2.
+
+   Several stages below capture information before an action executes.
+   This capture is not enforcement -- this document does not decide
+   whether an action proceeds based on it; that decision belongs to the
+   adjacent, excluded enforcement layer (Section 3).  Pre-action capture
+   exists so that the post-hoc judgment is possible at all: "post-hoc"
+   describes when accountability is assessed -- by comparing what was
+   honestly declared in advance against what the record shows actually
+   happened -- not when evidence capture begins.
+
+      +----------------------------+
+      | 4.1 Intent and Mandate     |
+      +-------------+--------------+
+                    |
+                    v
+      +----------------------------+   +---------------------------+
+      |         4.2 Agent          |-->| 4.2.1 Cross-Principal     |
+      |  (branches on call target) |   | Correlation (-> agent)    |
+      |                            |   +---------------------------+
+      |                            |
+      |                            |   +---------------------------+
+      |                            |-->| 4.2.2 Resource Ingestion  |
+      +-------------+--------------+   | Checkpoint (-> resource)  |
+                    |                  +-------------+-------------+
+                    v                                |
+      +----------------------------+                 | governed
+      | 4.3 Record Producer        |                 | artifact
+      +-------------+--------------+                 |
+                    |                                |
+                    v                                |
+      +----------------------------+ <---------------+
+      | 4.4 Event Log and          |
+      | Anchored Block             |
+      +-------------+--------------+
+                    |
+                    v
+      +----------------------------+
+      | 4.5 Trust Fabric           |
+      +-------------+--------------+
+                    |
+                    v
+      +----------------------------+
+      | 4.6 Audit Record           |
+      +-------------+--------------+
+                    |
+                    v
+      +----------------------------+
+      | 4.7 Third-Party            | <-- 4.2.1 rejoins here (Coverage)
+      | Verification               |
+      +----------------------------+
+
+            Figure 1: The Seven Stages and Two Branch Conditions
+
+   The solid path is the default sequence a governed action follows end
+   to end.  The branch conditions are not alternative architectures:
+   both fire from the same event -- an outbound call crossing the
+   Agent's own boundary at Stage 4.2 -- and both rejoin the solid path
+   rather than terminating separately.  The resource-ingestion branch
+   (4.2.2) rejoins at the Event Log (4.4), since a Governed Artifact it
+   produces becomes ordinary Event Log content for the Agent's
+   subsequent actions.  The cross-principal branch (4.2.1) rejoins
+   specifically at the Coverage check within Third-Party Verification
+   (4.7), because Coverage is the only one of the six verification
+   checks whose behavior differs between the single-producer and two-
+   party cases.
+
+4.1.  Intent and Mandate
+
+   Scope begins here.  Three of four intent-to-result fields are
+   captured before the action happens; the fourth, actual result, is
+   captured only after (Section 4.6).
+
+   *  *Mandate*: binds authority to a specific resource _instance_, not
+      a resource _category_.  Instance binding is what makes cross-
+      component correlation checks, revocation scope, and provenance
+      chains resolvable by direct lookup rather than reconstruction.
+
+      Authority is not a permission list.  The Mandate's scope, as
+      recorded, MUST state the purpose for which authority was given,
+      the party that gave it, and any exclusions, not only the
+      operations a credential permits.  A list of permitted operations
+      shows what a credential could invoke, not what the authority was
+      for, so a reader given only that list cannot tell an action that
+      was permitted from one that was authorized [EAGF].  Where the
+      authorizing credential carries only operations, the record takes
+      purpose, delegator, and exclusions from the Mandate itself.  The
+      Mandate's format remains out of scope (Section 3).
+
+   *  *Accountable Role*: where the Principal is an organization, the
+      Mandate MUST record the Accountable Role separately from the
+      person who confirmed the Mandate on the organization's behalf.
+      The two can diverge while the Mandate is in force: the person can
+      leave or change position, and the role can be withdrawn or
+      reassigned.  Accountability for an action rests with the
+      Accountable Role, not with the party that caused or performed the
+      action [EAGF].  The identifier of the confirming person follows
+      the pseudonymity rule for identifiers in the chain (Section 9).
+
+   *  *Governed Object*: the specific resource instance the Mandate
+      names.  This identifier MUST match, unaltered, across the Mandate,
+      the declared intent, and the eventual Audit Record.
+
+   *  *Declared intent*: goal, reasoning basis, and a confidence level,
+      committed before the action executes.
+
+   *  *Expected outcome*: an acceptance envelope for what counts as
+      success, endorsed by the enforcement component before the session
+      begins, not merely declared by the Agent unilaterally.  This is
+      what makes non-deterministic agent behavior auditable: outcome
+      variation alone is not suspicious; what is checkable is whether
+      the actual result, once known, diverges from an expected outcome
+      honestly declared in advance.  The expected outcome MUST also
+      declare a confirmation window: the interval within which an
+      observed effect (Section 4.4) is expected to arrive.  A dispatched
+      attempt with no observed effect inside its declared window becomes
+      a first-class, alarmable state, distinguishing a session that is
+      genuinely still in progress from one that has silently stalled --
+      a distinction the dispatch/effect split alone does not provide.
+      Declaring a window does not fully resolve this: a window set too
+      generously reintroduces the ambiguity it is meant to remove, and
+      this document does not yet specify how a conforming implementation
+      should choose one.
+
+      The acceptance envelope MAY include pre-declared alternate
+      outcomes (a fallback the Agent commits to in advance if the
+      primary path is blocked).  A result matching a declared alternate
+      is an expected deviation and is recorded as such, not as a
+      divergence.  Once endorsed, the expected outcome SHOULD NOT be
+      revised in place; a revision is recorded as a new, separately
+      endorsed expected outcome, so that a reader can always tell which
+      envelope applied when.
+
+   *  *Correlation context*: links Mandate, intent, and resource by the
+      shared Governed Object identifier, and the whole interaction by
+      the Interaction Identifier (Section 4.1.2).
+
+   Mandate, intent, and expected outcome MUST be recorded as separate
+   fields rather than collapsed to one terminal outcome, so a reader can
+   later distinguish an authorization failure (intent exceeded mandate)
+   from an execution failure (result diverged from a properly-in-scope
+   expected outcome).
+
+   Binding a pre-declared constraint set to the specific action later
+   verified against it is a gap independently named in adjacent
+   authorization-layer work: existing grant mechanisms are not generally
+   described as providing a standard way to bind previously-approved
+   constraints to the concrete action performed later and verify that
+   relationship at execution time.  This document's answer sits at the
+   evidence layer (capture before, prove against after) rather than the
+   grant layer (bind before, enforce at issuance) -- a different trust
+   root and a different consumer, complementary rather than competing.
+
+4.1.1.  Authorization State over Time
+
+   The authority applying to a Governed Object can change during an
+   interaction.  It can be granted, raised by a step-up approval,
+   narrowed when a credential is exchanged or delegated, reissued
+   automatically under standing policy, placed on hold pending review,
+   released from hold, left without an Accountable Role, revoked, or
+   allowed to expire.  In agent systems these changes are frequently
+   driven during execution by the Agent's own decisions, by delegation,
+   or by human interaction, rather than being explicit and predefined.
+
+   Authority is never changed in place.  Each change is a new,
+   separately recorded fact; a reader never has to reason about a
+   Mandate whose meaning changed under the same identifier.  An
+   implementation MAY confine each Mandate to a single session, so that
+   a change of authority closes one session and opens a causally linked
+   successor under a successor Mandate, or MAY record changes within a
+   continuing session.  Either approach satisfies this section, provided
+   the requirements below hold.
+
+   Each change to the authority applying to a Governed Object MUST be
+   recorded as its own Event Log entry (an Authorization Transition
+   entry) carrying: the previous and new authority, or references to the
+   credentials that carry them; the triggering event; the responsible
+   actor; and the time the change took effect.  Where the state is a
+   token-status state, the entry SHOULD reference the status mechanism
+   the credential already uses rather than restating it.
+
+   The ordered Authorization Transition entries for a Governed Object
+   MUST be sufficient for a verifier to reconstruct the Authority in
+   Force at any point in the session.  A reader comparing an action
+   against its Mandate compares it against the Authority in Force when
+   the action was dispatched, not against the Mandate as first issued.
+
+   A revocation that has been issued but has not yet propagated to every
+   holder is itself an Authorization Transition entry: the entry records
+   when the revocation was issued, and each holder's subsequent record
+   of acting or refusing records when it took effect there.  The
+   interval between them -- the revocation-propagation window -- is
+   therefore recoverable from the record.  Preventing action inside that
+   window remains an enforcement matter (Section 3).
+
+   Withdrawal of the Accountable Role (Section 4.1) before an action is
+   dispatched is an Authorization Transition in its own right, and MUST
+   be recorded even when no credential changes.  A credential can remain
+   technically valid after the role that answers for it has been
+   withdrawn; without this entry, an action dispatched in that state
+   would be compared against Authority in Force that still appears to
+   have an accountable owner.
+
+   *Status at dispatch.* For each dispatched action, the record MUST
+   state whether the status of the authority relied on was established
+   at the time of dispatch, from which source, and when that status was
+   obtained.  Where status could not be established, the record MUST say
+   so explicitly rather than omit the point.  A cached indication that
+   authority was valid is not evidence that status was checked at the
+   right moment: at the level of the record, reading a cache and
+   querying the authoritative source look the same [EAGF].  This
+   statement is labelled like any other record content (Section 4.3),
+   and a verifier reports a check that depends on an unestablished
+   status as not evaluated (Section 4.7), never as passed.
+
+   *Cumulative Bounds.* Where a Mandate declares a Cumulative Bound
+   [EAGF], the Authority in Force includes the bound, its unit, and the
+   total consumed under the Originating Grant.  A verifier computes that
+   total from the recorded dispatched attempts and observed effects
+   (Section 4.4), and does not rely on a counter kept by the Agent or
+   the Operator; a stored total is a summary and, like any other, MUST
+   be recomputable (Section 4.6).  A dispatched attempt counts against
+   the bound from the moment of dispatch until an observed effect
+   confirms that it had no effect; an attempt still unconfirmed when its
+   confirmation window closes (Section 4.1) continues to count.
+   Counting only confirmed effects would let an Agent dispatch any
+   number of actions inside one confirmation window.  Every Delegation
+   and session deriving from the Originating Grant, including those held
+   by sub-agents acting in parallel, counts against the same total.
+
+   A Delegation, credential, or session issued automatically under
+   standing policy, without a new grant by the Principal or its
+   Accountable Role, is an Authorization Transition, since it changes
+   the authority in force, but it carries the running total forward
+   unchanged.  Only a new Originating Grant, itself recorded as an
+   Authorization Transition, starts a new total.  Otherwise, reissuing a
+   credential on a schedule would reset the bound each time and remove
+   it in effect.  This rule comes from work on the revision of [EAGF]
+   that follows the version cited here.
+
+   A total that exceeds the declared bound is a detectable finding.
+   Preventing the excess, within one Agent or across a delegation tree,
+   is an enforcement matter (Section 3).  Which party holds the
+   authoritative record of the total when Delegations under one
+   Originating Grant cross trust domains is open (Appendix B).
+
+   This document records authorization state; it does not define how
+   authorization is granted, exchanged, or revoked.
+
+4.1.2.  Interaction Identifier and Context Propagation
+
+   The correlation context links Mandate, intent, and resource through
+   the Governed Object.  A second, distinct identifier is needed to link
+   a Principal's original request to every resulting action across the
+   whole chain -- including sub-agents and tool calls in other domains
+   -- because one interaction can touch many Governed Objects, and one
+   Governed Object can be touched by many interactions.
+
+   The correlation context MUST therefore also carry an Interaction
+   Identifier, scoped to one end-to-end interaction.  Every Event Log
+   entry and Audit Record MUST carry it, or carry a reference from which
+   the Record Producer can resolve it without the Agent's involvement.
+   Where an interaction consists of a single session, the session
+   identifier MAY serve as the Interaction Identifier.  The Interaction
+   Identifier MUST be propagated on every outbound call that crosses the
+   Agent's boundary (Section 4.2).
+
+   This document does not define a new propagation mechanism.  An
+   implementation SHOULD carry the Interaction Identifier in a mechanism
+   it already uses, such as the trace-id field of W3C Trace Context
+   [TRACE-CONTEXT] or a claim in the authorizing credential.  Where an
+   interoperable interaction identifier is standardized for agent
+   communication, an implementation SHOULD use it as the Interaction
+   Identifier rather than minting its own.
+
+   On a call that crosses an organizational boundary, the value
+   propagated SHOULD be specific to that counterparty, so that two
+   counterparties cannot join their records to profile the Principal.
+   The Record Producer retains the mapping.  This does not make the
+   downstream interaction an unaccountable black box: the correlation
+   artifact of Section 4.2.1 is derived jointly with each counterparty,
+   so each pair of parties can still prove that their halves correspond.
+
+   Because the Interaction Identifier enables correlation across every
+   party it reaches, it is also a privacy exposure; Section 9 applies to
+   it.
+
+4.2.  Agent
+
+   The Agent is not trusted, and every other property of this stage
+   follows from that fact.
+
+   *  *Workload identity*: short-lived and never a bearer credential.
+      The Agent's identity for correlation purposes MUST be a stable
+      identifier distinct from the signing key that authenticates any
+      single credential, not the key itself.  A key-derived identity
+      breaks exactly when short-livedness requires it to work: routine
+      key rotation would otherwise mint what looks like a new actor each
+      time, orphaning the audit trail's continuity at precisely the
+      moments -- credential renewal, key hygiene -- that are supposed to
+      be unremarkable.  A WIMSE Workload Identifier with a key-bound
+      Workload Identity Credential [WIMSE-ARCH] satisfies this
+      requirement.  WIMSE also permits bearer credentials for legacy
+      interoperability; this document does not.  WIMSE likewise advises
+      that logically distinct agents that are audited separately not
+      share a workload identity, which is the same requirement seen from
+      the identity side.
+
+   *  *Delegation*: each hop recorded with the authority actually
+      passed, and cryptographically accountable rather than accountable
+      only by convention.  Whether authority is downscoped at each hop
+      is an authorization-layer decision outside this document
+      (Section 3); what is in scope is that the record shows it, so that
+      a hop whose recorded authority is broader than its parent's is a
+      detectable finding rather than an invisible one.  This document
+      does not prescribe the specific mechanism (see Appendix B):
+      whether consent (an actor affirming its own participation and the
+      terms it was bound to) and provenance (which party added that
+      actor to the chain) are represented as one combined proof or two
+      independent ones is presently unsettled in adjacent authorization-
+      layer work; this document requires only that both be recoverable
+      at each hop.  A sub-agent is positional, not categorical -- it is
+      any agent invoked by another agent -- so this requirement applies
+      recursively at every level of a delegation tree.
+
+      Two further properties are required of a delegation tree
+      specifically, as distinct from a single edge.  A Mandate's ceiling
+      enforcement is an enforcement-layer concern out of scope here
+      (Section 3), but sibling delegations acting on the same or
+      overlapping resources are in scope: two individually-valid sibling
+      actions with jointly conflicting effects raise exactly the
+      precedence-versus-correspondence question resolved generically in
+      Section 4.7's Ordering check.  A causal-parent identifier chain
+      that is otherwise sound does not, by itself, establish which
+      sibling's effect took precedence when two conflict.
+
+      A recorded, append-only delegation chain faithfully records
+      history but does not, by itself, prove that history is still true:
+      the parent credential a chain entry points to can itself be
+      revoked, expired, or compromised after the entry was recorded -- a
+      "parent-swap" condition an append-only record cannot reveal on its
+      own.  Verification MUST re-check the parent credential's own
+      current signature and status at every use, not only at the point a
+      chain entry was originally recorded; trusting a previously-
+      recorded entry as a substitute for live re-verification
+      reintroduces exactly the gap the chain's own signatures were meant
+      to close.
+
+   *  *Tool and service calls*: the boundary at which a tool or service
+      is invoked MUST record the canonical request as observed at that
+      boundary, not as reported by the Agent.
+
+   An Agent recording itself can produce useful telemetry but cannot, by
+   itself, deliver non-repudiation to a third party, which is why
+   Section 4.3 requires a record producer structurally separate from the
+   Agent.
+
+   At each outbound call from this stage, a branch condition applies: is
+   the target another agent, or a passive resource?
+
+4.2.1.  Cross-Principal Correlation (Target: Another Agent)
+
+   A further branch: do both agents trace to the same root Principal, or
+   to independent roots?
+
+   *  *Same root*: the single producer chain continues unchanged.
+      Coverage (Section 4.7) is satisfied trivially, since there is only
+      one producer to reconcile against.
+
+   *  *Independent roots*: forks into two full, symmetric instances of
+      Sections 4.3 through 4.6, one per party, joined by a *correlation
+      artifact* jointly derived so that neither party could produce it
+      alone.  This artifact is the tracing-layer counterpart to whatever
+      cryptographic delegation chain the enforcement layer already
+      carries in the authorizing credential (Section 3.2); this document
+      adds correlation and reconciliation on top, not a competing chain.
+      Two outcomes are possible: mutual attestation (both sides confirm)
+      or a gracefully degraded, one-sided record (one side could not
+      attest, marked explicitly rather than blocking the transaction).
+      Either outcome establishes correspondence between the two chains,
+      not precedence (Section 4.7).
+
+   Both outcomes rejoin at the Coverage check in Section 4.7.
+
+4.2.2.  Resource Ingestion Checkpoint (Target: A Passive Resource)
+
+   Before an Agent may act on data pulled from an external resource:
+
+   1.  The resource MUST already have declared its trust level and
+       capability class, independently attested, before any assignment
+       is made.
+
+   2.  The raw retrieval -- the API call, the query, the sensor poll --
+       happens outside enforcement mediation, the same way any other
+       tool use does; it is not proxied.
+
+   3.  The resource's _current_ trust level, not a value cached from
+       discovery, and the record's well-formedness MUST be re-validated
+       in full before any commit begins, and the result of that re-
+       validation MUST be recorded.  Performing the re-validation is an
+       enforcement-layer action (Section 3); recording its result is
+       what this document requires.
+
+   4.  Only then does the content become a *Governed Artifact*,
+       referenced by hash, with its content stored separately from the
+       governance chain.
+
+   This checkpoint does not assess whether the retrieved data is good --
+   only whether the resource it came from meets the governance bar.
+   Data quality is out of scope, by the same reasoning that separates
+   "was this authorized and evidenced" from "was it a good decision"
+   throughout this document.
+
+   This gate governs retrieval, but a resource under a trust or access
+   boundary can leak information about itself through paths other than
+   retrieval -- a search, an existence check, a relevance score, or an
+   index entry can reveal that a governed resource exists, or how well
+   it matches a query, to a principal who could never pass this
+   checkpoint to actually retrieve it.  Any such secondary path MUST be
+   subject to the same trust-level gate as retrieval itself; gating only
+   the eventual read leaves exactly this class of leak open.
+
+4.3.  Record Producer
+
+   *  *Distinct identity*: a dedicated recording component: not the
+      Agent, not the Operator, not any external party.  The recording
+      function MAY share a component with an enforcement function,
+      provided that component is distinct from the Agent.  Distinctness
+      from the Operator cannot be established by declaration alone; it
+      is established by attestation of the producer's execution
+      environment (Section 4.5).  A Record Producer whose environment is
+      not attested MUST be declared as operator-controlled, and a
+      verifier treats its records on that basis (Section 8).
+
+   *  *Non-delegable ordering*: confirmation that a session closed MUST
+      NOT be returned before that session's record has actually
+      committed.  This is an ordering guarantee, not an eventual-
+      consistency promise.
+
+   *  *How the content was known*: every record MUST state, when it is
+      committed, how its content was known: observed by the producer,
+      reported by another system, claimed by the Agent, or reported by a
+      human.  The label is set once.  A later signature, receipt, or
+      countersignature never upgrades it, and a misclassified record is
+      corrected only by a later record.  Without the label, a signed
+      claim and a signed observation look the same to a verifier.  The
+      same holds for the status of authority at dispatch
+      (Section 4.1.1): a record states how that status was known, or
+      that it was not.
+
+   Seven distinct trigger classes generate a record, with genuinely
+   different real-time constraints:
+
+   +======================+===========================+================+
+   | Trigger              | Constraint                | Reader-facing? |
+   +======================+===========================+================+
+   | Self-audit           | Continuous, after         | No             |
+   |                      | every internal            |                |
+   |                      | state commitment          |                |
+   +----------------------+---------------------------+----------------+
+   | Session-open         | Unconditional,            | Yes            |
+   |                      | committed before          |                |
+   |                      | the first governed        |                |
+   |                      | action takes effect       |                |
+   +----------------------+---------------------------+----------------+
+   | Session-close        | Unconditional,            | Yes            |
+   |                      | atomic, every close       |                |
+   |                      | reason                    |                |
+   +----------------------+---------------------------+----------------+
+   | Event-triggered      | Synchronous, before       | Yes            |
+   |                      | any response              |                |
+   |                      | returns                   |                |
+   +----------------------+---------------------------+----------------+
+   | Scheduled / cross-   | Time- or                  | Yes            |
+   | session              | population-scoped         |                |
+   +----------------------+---------------------------+----------------+
+   | On-demand external   | Grant-bound window,       | Yes            |
+   |                      | closes at expiry          |                |
+   +----------------------+---------------------------+----------------+
+   | Configuration-change | Committed before          | Yes            |
+   |                      | the first governed        |                |
+   |                      | action under the          |                |
+   |                      | new configuration         |                |
+   +----------------------+---------------------------+----------------+
+
+                      Table 2: Record Trigger Classes
+
+   Session-open commits the session's existence, its sequence number,
+   and a resolvable reference to its Mandate before any governed action
+   under the session takes effect.  Like session-close, it is an
+   ordering guarantee on evidence, not a decision about whether an
+   action is permitted.  Without it, every action in a session can take
+   effect before anything durable records that the session existed, and
+   a suppressed session-close record leaves only an inferred gap in a
+   later session's numbering.  With it, a session-open record that has
+   no corresponding session-close record after a reasonable observation
+   window is direct evidence of a suppressed or abandoned session
+   (Section 4.7).
+
+   Configuration-change commits a record whenever the Agent's model,
+   policy, or other configuration changes in a way that can alter its
+   behavior.  It names the configuration in force before and after the
+   change, and every later record carries an identifier of the
+   configuration under which it was made [CAPSULE].  Without it, records
+   made before and after a model or policy change cannot be told apart,
+   and a verifier cannot limit a question to the configuration actually
+   in force when an action occurred.
+
+   Event-triggered's synchronous property is easy to misread as an
+   enforcement-path property; it is not.  The record write blocking the
+   response concerns when evidence commits, not whether the action is
+   permitted -- that decision occurs in the excluded authorization
+   layer.  Self-audit records are not disclosed to any of the six reader
+   roles defined in Section 4.6; they exist solely to catch the
+   producer's own internal inconsistencies.  That does not make them
+   optional or low-stakes.  A detected inconsistency -- a state
+   transition with no corresponding intent declaration, a resolved
+   escalation with no recorded trigger, a reference to authority that
+   does not exist in the mandate store, a causal-parent reference that
+   does not resolve to an existing record -- MUST produce an immutable
+   anomaly entry, and that entry MUST immediately raise an alert at the
+   highest defined severity to every party positioned to intervene.  The
+   entry MUST NOT be suppressible by the producer that generated it.  A
+   self-audit mechanism that detects an inconsistency and only logs it,
+   without a mandatory, non-suppressible escalation path, is
+   indistinguishable from not having one: the signal existing somewhere
+   in a store nobody is required to check is the exact failure this
+   trigger class exists to prevent.
+
+   This requirement has a bootstrap problem worth naming explicitly: if
+   the condition triggering the anomaly is itself a failure of the
+   signing or producer infrastructure, the alert this section requires
+   may be exactly what that infrastructure can no longer produce.  A
+   conforming implementation MUST provide a separate, out-of-band
+   notification path -- one that does not depend on the same signing
+   capability the anomaly may have compromised -- for exactly this case,
+   rather than allowing the escalation requirement above to silently
+   fail closed when it is needed most.
+
+   *Unavailability*: every trigger class above assumes the producer, and
+   wherever it commits to, can actually be reached.  A conforming
+   implementation MUST declare, in advance, what happens when that
+   assumption fails -- whether the agent halts (fail-closed), continues
+   without a record (fail-open), or buffers locally pending recovery --
+   and MUST NOT leave this behavior undefined.  Fail-open without a
+   stated fallback is the same silent gap as an unescalated self-audit
+   anomaly: an undetectable failure mode dressed up as normal operation.
+   Buffering, if chosen, does not exempt the buffered record from the
+   non-delegable ordering guarantee above once the producer recovers --
+   a buffered record is not yet committed in the sense that guarantee
+   requires, and a session MUST NOT be reported as closed while its
+   evidence sits unresolved in a buffer.
+
+   A declared buffering period MUST pause the confirmation window's
+   clock (Section 4.1) for the duration the producer is buffering,
+   resuming only once buffering ends.  Without this rule, a producer
+   correctly following its own declared fallback can trigger a false
+   "silently stalled" finding for a session that is, in fact, behaving
+   exactly as this section specifies -- two individually correct
+   mechanisms producing a false alarm in composition, confirmed directly
+   against sample code before being stated as a requirement here.
+
+4.4.  Event Log and Anchored Block
+
+   The producer's own local, append-only log holds the actual action
+   content -- what the Agent did -- distinct from what gets attested
+   about it.  Each entry keeps two facts separately rather than
+   collapsing them:
+
+   *  *Dispatched attempt*: what the producer attempted.
+
+   *  *Observed effect*: what was confirmed, independently of the
+      Agent's own report, to have actually happened.  Confirmation that
+      only reads the Agent's own claim about what it did is not
+      confirmation -- it is the same self-witnessing problem Section 4.2
+      already rules out for tool calls, recurring here in a different
+      form.  The observing party MUST be positioned to read the affected
+      surface directly (the tool's own response, the resource's own
+      resulting state), not merely to relay what the Agent asserts about
+      it.
+
+   These MAY legitimately diverge without either being wrong: a session
+   can dispatch a completion attempt and never receive effect
+   confirmation before timeout.  This is not an inconsistency to
+   resolve; it is the case this split exists to surface rather than
+   silently collapse into a single ambiguous "timeout."
+
+   At a trigger point, entries are grouped into an *Anchored Block*: an
+   entry-level chain within the session, plus a session-level root and
+   signature.  The two layers MUST be constructed so that a party able
+   to forge one cannot undetectably repair the other: either each layer
+   uses separate key material, or the entry-level chain is committed to
+   a party outside the producer's control before the session-level
+   signature is applied.  An unkeyed hash chain with no such external
+   commitment provides neither property; it detects accidental
+   corruption, but not deliberate rewriting by a party holding the
+   session-level signing key.
+
+4.5.  Trust Fabric
+
+   Distinct mechanisms, composed in a specific order, not merged into
+   one signed structure:
+
+   *  *Attestation*: establishes ongoing trust in the signing key's
+      custody.  This is periodic, not re-run per record.  Trust-anchor
+      lifetime and rotation MUST be considered separately from, and on
+      its own schedule independent of, leaf signing-key rotation
+      (Section 4.2): a compromised anchor can validate forged material
+      for as long as the anchor itself remains trusted, regardless of
+      how short-lived the leaf keys it vouches for are.  A conforming
+      implementation MUST also state explicitly which key-material
+      philosophy it follows for the Record Producer's own signing key --
+      ephemeral, per-ceremony keys that bound a compromise to a single
+      attestation, or long-lived, hardware-anchored keys with a
+      threshold scheme to bound compromise blast radius -- rather than
+      leaving the choice implicit.  Neither approach is wrong; leaving
+      the choice unstated is.
+
+   *  *Signing*: covers each Anchored Block as a whole, using whichever
+      key attestation has vouched for.
+
+   *  *Local commit*: writing the signed block to the producer's own
+      log.  This satisfies the non-delegable ordering guarantee of
+      Section 4.3 -- fast, with no network dependency.
+
+   *  *Registration*: submitting the block, or a checkpoint over several
+      blocks, to a transparency service, on a declared cadence, which
+      MAY be per record or batched.  A registered statement MUST NOT
+      contain identifiers of the Principal, Agent, or counterparty, or
+      any record content; it carries only a Salted Commitment over the
+      block.  The remaining exposure is timing -- that something was
+      registered at a given time -- which batching on a declared cadence
+      reduces.  This provides _external_ non-repudiation and MUST NOT be
+      conflated with the internal ordering property above.
+
+   A verifier arriving inside the gap between local commit and external
+   registration sees something real but not yet provable by the
+   Existence check (Section 4.7) -- not a suppression indicator,
+   provided the gap stays within the declared cadence.  The cadence
+   itself MUST be a declared, committed value, or a verifier cannot
+   distinguish "not yet registered, normally" from "suppressed."
+
+   *Where the data actually lives, stated in one place*: three tiers,
+   not one.  The event log (Section 4.4) is local to the producer and
+   never leaves it directly; the Anchored Block, once signed, is
+   committed locally first and registered externally second, on the
+   declared cadence above -- two copies existing at two different times,
+   not one; and full conversational content (prompts, human approvals)
+   is held in a redactable container held separately from all of the
+   above (Section 4.6), referenced from the Audit Record only by hash,
+   never embedded in it.  An implementation that can point to exactly
+   these three storage locations, and explain why content is split
+   across them this way, has answered this question completely.  One
+   that stores everything in a single undifferentiated store has not --
+   even if every other requirement in this document is met, because that
+   single store cannot support Section 4.6's redaction guarantee without
+   also breaking the Event Log's append-only property.
+
+4.6.  Audit Record
+
+   One signed, compact record per session, composed of five elements,
+   plus one optional element:
+
+   *  *Identity and linkage*: record identifier, Interaction Identifier
+      (Section 4.1.2), causal-parent reference, and a monotonic per-
+      producer sequence number.
+
+   *  *Audience binding*: the specific counterparty, transaction, or
+      presentation context the record is valid evidence _for_, carried
+      under the signature, not left to an out-of-band comparison the
+      relying party performs on its own.  A Mandate scoped correctly at
+      authorization time (Section 4.1) does not, by itself, prevent a
+      fully valid record from being replayed against the wrong
+      counterparty later, or a typed value (an amount, a quantity) from
+      being read against the wrong unit -- both are failures of what the
+      record asserts about itself when presented as evidence, not
+      failures of what the Mandate authorized.  Where a value in the
+      record has a unit or type that matters to its meaning, that unit
+      or type MUST be carried under the signature alongside the value,
+      not left implicit.  Omitting audience binding is a legitimate
+      implementation choice under resource constraints, but it MUST be
+      stated as a limitation, not left for a relying party to discover
+      by omission.
+
+   *  *Intent-to-result linkage*: the actual-result field, written here,
+      alongside references back to the Mandate, intent, expected
+      outcome, and Authority in Force from Section 4.1.
+
+   *  *Terminal disposition*: a pair, not a single field -- the
+      dispatched-attempt and observed-effect facts from Section 4.4,
+      carried forward rather than collapsed.  Every disposition,
+      including refusals, timeouts, and denials, is recorded with equal
+      weight to a success.
+
+   *  *Recomputable summary*: any exposed aggregate MUST be re-derivable
+      by a reader from a declared selection and a declared derivation
+      over the underlying Event Log, never accepted as an unverified
+      claim.
+
+   *  *Data-subject linkage* (optional): pseudonymous references to the
+      data subjects whose personal data the action processed, and the
+      purpose of that processing, so that a data subject's access
+      request can be answered from the record without searching
+      unrelated records.  The references follow the pseudonymity rule in
+      Section 9.
+
+   What an Audit Record attests is the conduct of the Agent and its
+   Operator: what was dispatched, under which Mandate, and what effect
+   was observed.  A record MUST NOT turn the Principal's own content --
+   its requests, approvals, or conversation -- into transferable signed
+   evidence.  That content appears in records only as Salted
+   Commitments, and only the Principal's side holds the salts, so only
+   the Principal can open a commitment, and only when it chooses to.
+
+   *Redactable Content Container*: full conversational content --
+   prompts, human approvals, and similar material not required by the
+   five elements above -- MUST NOT be embedded directly in the Audit
+   Record.  It MUST instead be held in a separate user-facing container,
+   distinct from the Event Log and the Anchored Block, referenced from
+   the Audit Record only by a Salted Commitment.  A plain hash is not
+   sufficient: much of this content has low entropy ("yes", an amount,
+   "no substitutions"), and a plain hash of it can be confirmed by
+   anyone who guesses it.  This separation exists so that erasure
+   obligations reaching this content can be satisfied by removing it
+   from that separate container without altering -- and therefore
+   without invalidating -- the signed Audit Record or the tamper-evident
+   chain it is part of.  Removing content from the container MUST NOT be
+   treated as removing the record of its own prior existence: the hash
+   reference, and the fact that a reference existed, remain part of the
+   tamper-evident chain even after the referenced content is gone.
+
+   Deleting content from the container MUST require an identifiable,
+   checkable authority -- an unauthenticated deletion capability defeats
+   the same accountability property this architecture requires of every
+   other consequential action.  The deletion act itself MUST produce its
+   own entry in the tamper-evident chain, recording that the referenced
+   content was removed, by what authority, and when -- not the deleted
+   content itself, only the fact and provenance of its removal.  An
+   erasure of evidence is, by the same reasoning that governs everything
+   else in this document, exactly the kind of action that must remain
+   accountable rather than exempt.
+
+   This document defines the container's required properties rather than
+   its format.  A privacy-protecting profile of a conversation container
+   format -- for example one developed in the vCon working group [VCON],
+   including its AI agent extension [VCON-AI] -- can serve as the
+   container once stable, provided it meets every requirement in this
+   section: separation from the Event Log and Anchored Block, reference
+   from the Audit Record by hash only, authorized and recorded deletion,
+   and survival of the reference after the content is removed.  Until
+   then, any store meeting those requirements is conforming.  Such a
+   container holds what the Agent and its runtime reported: messages,
+   reasoning, tool calls, and their results.  It does not replace the
+   boundary-observed records of Section 4.2.  Where the two disagree
+   about what a tool call did, the boundary-observed record is the
+   evidence of what ran.
+
+   Disclosure is layered on top of composition; which reader receives
+   which tier is chosen by declared purpose, not fixed by role identity.
+
+           +===================+===============================+
+           | Tier              | When used                     |
+           +===================+===============================+
+           | Digests-only      | Integrity check only          |
+           +-------------------+-------------------------------+
+           | Derivation-scoped | Exactly the declared field    |
+           |                   | set a named computation needs |
+           +-------------------+-------------------------------+
+           | Full              | The rare exception            |
+           +-------------------+-------------------------------+
+
+                         Table 3: Disclosure Tiers
+
+   Six structurally separate reader roles are defined, with enforced
+   separation of duties (the Witness never holds content; the auditor
+   never holds signing keys; no entity holds both the escalation-
+   resolver and internal-auditor roles on the same session):
+
+   1.  Internal auditor -- broad, read-only.
+
+   2.  Escalation resolver -- scoped strictly to the specific request
+       being resolved.
+
+   3.  External/regulatory auditor -- time- and scope-limited, receives
+       a compiled package, never raw store access.
+
+   4.  Counterparty -- the other side of a two-party interaction
+       (Section 4.2.1); produces its own independent signed half.
+
+   5.  Principal -- exercises an export right over its own record.
+
+   6.  Witness -- countersigns log commitments; proves append-only,
+       unforked history; holds no record content and cannot prove
+       completeness alone.
+
+   The Principal is the default reader of records of actions taken under
+   its Mandates.  Any other party obtains a record only: as a
+   counterparty, for its own half; with the Principal's consent; for a
+   purpose declared in the applicable Use-Limitation Declaration
+   (Section 5); or under legal compulsion.  Every release of a record
+   outside its producer MUST produce a Disclosure Entry, and Disclosure
+   Entries for a Principal's records MUST be readable by that Principal.
+   Where law forbids notifying the Principal, the Disclosure Entry
+   records that notification is deferred and under what authority; no
+   protocol can override such an obligation, but the record of the
+   disclosure still exists.
+
+   An auditor's finding is itself a record.  It carries references to
+   the evidence relied on, a reference to the rules or criteria applied,
+   and the conclusion, signed by the auditor.  A finding MUST be
+   recomputable by another party from the evidence and criteria it
+   references, so that the auditor is accountable in the same way as the
+   parties it audits.
+
+   The answer to an evidence request MUST be the same for every
+   requester who asks the same question: the same subject, under the
+   same coverage and at the same disclosure tier, yields byte-identical
+   content, whoever asks [EVIDENCE-REQUEST].  A party entitled to less
+   is refused; it is never given a different version of the same answer.
+   Reader roles therefore differ in which questions they may ask, not in
+   what a given question returns, and each answer still produces a
+   Disclosure Entry.  Without this rule, a producer could show each
+   reader a version tailored to it, and no two readers could detect the
+   difference by comparing what they received.
+
+   Any evidence request has exactly three possible outcomes, and a
+   reader MUST be able to tell them apart: the artifact; a signed
+   refusal with a stated reason; or a recorded absence (asked, no answer
+   within the window).  Absence MUST NOT be inferred as refusal, and a
+   refusal is an answer, not an error.
+
+4.7.  Third-Party Verification
+
+   A skeptical verifier, trusting neither the Agent nor the Operator,
+   runs six checks:
+
+   *  *Verified*: the signature cryptographically validates against a
+      public key.  Objective, offline, checkable by anyone.
+
+   *  *Accepted*: the relying party additionally trusts that the key
+      belongs to the claimed principal, via out-of-band pinning.  A
+      relying-party decision, never a property of the record itself.  A
+      valid signature proves Verified and never implies Accepted, and
+      neither implies that the authority shown was sufficient for the
+      action.
+
+   *  *Bound*: the record's audience-binding field (Section 4.6), if
+      present, names _this_ counterparty and _this_ transaction, not
+      merely some counterparty and some transaction.  This is a distinct
+      outcome from Verified: a record can be fully Verified and still be
+      Unbound, in two different ways a relying party MUST be able to
+      tell apart.  If the field is present and names a different
+      counterparty or a conflicting typed value, that is a positively
+      identified conflict -- refuse and register the conflict.  If the
+      field is absent entirely, that is unsupported association -- the
+      record cannot confirm the binding, but it has not contradicted it
+      either, and there is nothing to fail on.  Collapsing these two
+      into one "verification failed" outcome discards the second case
+      entirely: a relying party told only "not bound" cannot distinguish
+      a record that actively lies about its counterparty from one that
+      was simply never asked to say.
+
+   *  *Existence*: the record is registered and unaltered since receipt.
+      Proves registration timing and tamper-freedom after that point;
+      proves nothing about content truth, signer-identity legitimacy, or
+      completeness.
+
+   *  *Coverage*: nothing was suppressed, within a declared boundary.
+      That qualifier is not optional: Coverage only means something once
+      a deployment has declared which record types it commits to
+      producing at all.  A missing record for a type never declared in
+      scope means _not observed_, not _nothing happened_ -- the two are
+      indistinguishable without the declaration, and reading an
+      undeclared gap as a suppression finding is a category error, not a
+      stricter check.  Checkable only via the counterparty's own
+      independently held half (Section 4.2.1); the Witness alone cannot
+      establish this.  Coverage is role-gated by construction -- not
+      available to internal auditor, escalation resolver, or Principal,
+      none of whom hold an independent second half.
+
+      The declared-scope requirement above has a real, confirmed evasion
+      path this document does not yet close: an operator who wishes to
+      suppress an entire record type without detection can simply never
+      declare that type as in scope, since anything undeclared is exempt
+      from Coverage scrutiny by the mechanism's own construction.
+      Sample-code testing confirms this directly -- Coverage cannot
+      distinguish a genuinely absent record type from one an operator
+      has deliberately excluded from its own declaration.  This document
+      does not yet specify a mechanism making the declared scope itself
+      externally checkable or resistant to after-the-fact narrowing; the
+      fix that makes Coverage meaningful within a declared boundary is
+      what creates this gap at the boundary's own edge.
+
+      A session-open record (Section 4.3) with no corresponding session-
+      close record after a reasonable observation window is a stronger
+      suppression indicator than any sequence gap: it shows directly
+      that a session existed and was never closed.
+
+      A gap in a monotonic sequence is not, by itself, a suppression
+      finding: a transient gap (a higher sequence number already
+      observed, a lower one still pending -- a legitimate concurrent-
+      session race) is a different condition from a persistent one that
+      survives a reasonable observation window.  Only the latter should
+      be read as evidence of suppression; treating every gap as
+      suppression on sight makes Coverage unusable in any system with
+      concurrent sessions.
+
+      Two further precisions, both easy to get wrong when implementing
+      sequence-based gap detection.  First, a refusal or other terminal
+      disposition with no downstream counterpart (Section 4.6) is not a
+      gap: authorization-stage and execution-stage records MUST be
+      counted on separate sequences, or every legitimate refusal reads
+      as a missing execution record on a shared counter, producing
+      exactly the false suppression-finding this check exists to avoid.
+      Second, sequence-gap detection only catches a drop _inside_ a
+      stream that continues afterward -- it cannot detect a stream
+      truncated at its tail, since no later record exists to reveal the
+      absence.  Detecting tail-truncation requires an independent time
+      anchor over the stream (a declared attestation that the stream was
+      live as of some point, checkable against elapsed time since).  One
+      mechanism provides it: the producer periodically signs a
+      checkpoint committing to its whole stream so far, and registers
+      each checkpoint with one or more transparency services independent
+      of the producer.  A registered checkpoint fixes the stream's
+      length and content as of its registration, so a later presentation
+      that is shorter, reordered, or rewritten fails a consistency check
+      against it [CLL].  Detection is bounded by the checkpoint
+      interval: records committed after the latest registered checkpoint
+      remain exposed.  Without registered checkpoints, tail truncation
+      is not detectable, and a verifier MUST NOT report Coverage as
+      covering the tail of a stream that has none.
+
+      A sharper, adversarial version of the same gap is worth naming
+      separately: a truncated stream is not always simply absent
+      afterward -- it can be replaced with a same-length fork, a
+      fabricated continuation whose sequence numbers and count are
+      indistinguishable from what a genuine continuation would have
+      produced.  A time anchor confirming the stream was live as of some
+      point does not, by itself, rule this out: a substitution timed to
+      land before that anchor is checked can satisfy it while presenting
+      fabricated content in place of the true continuation.  Chain
+      integrity (are these records internally consistent) and
+      completeness (is this the actual, sole continuation, not one of
+      several equal-length candidates) are therefore separate
+      properties.  Registered checkpoints address the second within the
+      committed history: once a checkpoint is registered, any
+      continuation presented later must be consistent with it, and
+      checkpoints registered at more than one independent service also
+      expose a producer that shows different histories to different
+      parties [CLL].  No checkpoint can rule out a parallel log the
+      producer never committed.  That residual is the same as the
+      declared-scope gap above, not a separate one.
+
+   *  *Ordering*: precedence, not mere correspondence, between two
+      records requires either a single record whose boundary spans both
+      terms and establishes their order, or two related records tied
+      together by a trusted sequencing mechanism between them.
+      Agreement absent either structure is correspondence only.  An
+      artifact produced on one side alone cannot establish precedence
+      over a term that side never observed, however strongly it is
+      authenticated: a trusted timestamp over an authorization orders
+      the authorization, not the effect.  The rule excludes a side, not
+      an artifact type.  This is the same requirement governing the
+      cross-principal case (Section 4.2.1) and the sibling-delegation
+      case (Section 4.2).
+
+   Verification does not adjudicate whether a record's content is good
+   news.  A record can pass all six checks and still show a dispatched
+   attempt with no observed-effect confirmation; this is not a
+   verification failure, it is the correctly recorded case the dispatch/
+   effect split (Section 4.4) exists to surface.
+
+   A verifier MUST report each check separately and MUST NOT collapse
+   them into a single verified or accepted boolean.  Where a check
+   cannot yield pass or fail, the verifier reports why, without merging
+   causes: _not evaluated_ when a required input was unavailable,
+   including when the verifier is not party to the key scope a compared
+   value was produced under; _unsupported_ when the verifier does not
+   implement a required profile or rule; and _indeterminate_ when the
+   inputs are readable but the comparison cannot be resolved.  These
+   terms match [AAC].  The absent-field case of Bound, above, is its own
+   outcome and is not reported as a failure.
+
+   Related work uses several other result vocabularies, including the
+   conformance judgments of [EAGF] (PASS, FAIL, NOT DEMONSTRATED, NOT
+   APPLICABLE).  This document keeps the terms of [AAC] and does not add
+   to them.  Where a check depends on a fact that could not be
+   established -- for example, the status of authority at dispatch
+   (Section 4.1.1) -- the result is _not evaluated_, naming the fact
+   that was missing; this corresponds to NOT DEMONSTRATED in [EAGF].  A
+   verifier MUST NOT report such a check as passed because nothing
+   contradicted it.
+
+5.  Use-Limitation Declaration
+
+   Privacy assurances stated only as considerations tend not to survive
+   deployment.  This section makes the use of records a declared,
+   checkable property of every record, in the same way that the identity
+   of its producer is.
+
+   Before any record leaves its Record Producer, the producer MUST
+   publish a signed Use-Limitation Declaration.  For each flow of
+   records to another party, the declaration states:
+
+   1.  the events that cause a record to be shared;
+
+   2.  the content of each shared record: its field set and its
+       disclosure tier (Table 3);
+
+   3.  the receiving party or role;
+
+   4.  the permitted purposes -- by default only those of Section 3.1;
+
+   5.  the receiver's obligations: what it may and may not do with the
+       record, including any prohibited secondary use such as marketing,
+       profiling, or scoring of the Principal;
+
+   6.  retention, for each storage tier (Section 9); and
+
+   7.  any additional use beyond the permitted purposes.  No additional
+       use is implied by omission.
+
+   Every Audit Record and every Disclosure Entry MUST carry a reference
+   to the version of the declaration in force when it was made.
+   Declarations are append-only: a new version applies only to records
+   made after it, and the narrowing or widening of a declaration is
+   itself a recorded event.  Each version SHOULD be registered with the
+   same transparency service as the records it governs, so that a
+   producer cannot later claim a different declaration was in force.
+   The declaration in force for a Principal's records MUST be available
+   to that Principal.
+
+   Because each record and each disclosure names the declaration it was
+   made under, and the declaration names the permitted purposes, a
+   release for an undeclared purpose is a provable breach rather than an
+   invisible one.  This does not prevent misuse; it makes misuse
+   attributable, which is the same property this document requires of
+   every other consequential action.
+
+   The declaration also fixes, in advance and in a registered form, the
+   set of record types a producer commits to producing.  That set is the
+   declared boundary within which Coverage (Section 4.7) is meaningful,
+   so registering it narrows the declared-scope evasion noted in
+   Appendix B: a producer can no longer narrow its scope after the fact
+   without leaving a record of having done so.
+
+   The structure follows the shared-signaling requirements of
+   [NIST-800-63C-4], which limit signals exchanged between an identity
+   provider and a relying party to the allowable functions of the
+   identity process and require the triggering events, the content of
+   each signal, and the expected behavior of the receiving party to be
+   established in a trust agreement.  That guidance expresses these
+   limits as terms of an agreement between the parties; this section
+   expresses the same terms in a signed, machine-readable form bound to
+   each record, so that conformance can be checked rather than asserted.
+
+6.  Existing Building Blocks
+
+   Each building block below is used as specified.  None is extended by
+   this document.
+
+   *  *RATS* [RFC9334]: attests the record producer's own execution
+      environment, distinct from attesting the Agent whose action is
+      recorded.
+
+   *  *COSE* [RFC9052]: the signing format for the Anchored Block.
+
+   *  *SCITT* [RFC9943]: transparency and non-equivocation for
+      registered blocks.  The composition in Section 4.5 does not depend
+      on any detail beyond registration, receipts, and a declared
+      registration policy.
+
+   *  *WIMSE* [WIMSE-ARCH]: workload identity for the Agent and the
+      Record Producer.  The stable correlation identifier and short-
+      lived, key-bound, never-bearer credential required by Section 4.2
+      correspond to a WIMSE Workload Identifier and a key-bound Workload
+      Identity Credential.
+
+   *  *OAuth family*: the authorization and delegation substrate.  The
+      cryptographic delegation chain is whatever the authorizing
+      credential already carries (for example, nested actor claims
+      [RFC8693]); cross-domain credential establishment uses existing
+      work [OAUTH-CHAINING].  This document records authorization state
+      (Section 4.1.1); it does not extend the authorization process.
+
+   *  *W3C Trace Context* [TRACE-CONTEXT]: one existing carrier for the
+      Interaction Identifier (Section 4.1.2).
+
+   *  *OpenTelemetry*: an optional source for the event-level detail an
+      Anchored Block groups together, if an observability-native
+      construction is preferred over a bespoke one.  Not required.
+
+   *  *Conversation containers* (vCon [VCON] and its AI agent extension
+      [VCON-AI]): candidate realizations of the Redactable Content
+      Container, subject to the requirements in Section 4.6.  Not
+      dependencies.
+
+7.  Implementation Status
+
+   This section is to be removed before publishing as an RFC.
+
+   This section records the status of known implementations of the
+   architecture defined by this specification at the time of posting of
+   this Internet-Draft, and is based on a proposal described in
+   [RFC7942].  The description of implementations in this section is
+   intended to assist the IETF in its decision processes in progressing
+   drafts to RFCs.  Please note that the listing of any individual
+   implementation here does not imply endorsement by the IETF.
+   Furthermore, no effort has been spent to verify the information
+   presented here that was supplied by IETF contributors.  This is not
+   intended as, and must not be construed to be, a catalog of available
+   implementations or their features.  Readers are advised to note that
+   other implementations may exist.
+
+   According to [RFC7942], "this will allow reviewers and working groups
+   to assign due consideration to documents that have the benefit of
+   running code, which may serve as evidence of valuable experimentation
+   and feedback that have made the implemented protocols more mature."
+
+7.1.  Reference Verifier and Test Vectors
+
+   Organization:  The author of this document.
+
+   Implementation:  https://github.com/TomSatoGH/agent-audit-
+      refarch/tree/main/verifier
+
+   Description:  A dependency-free verifier that recomputes the total
+      consumed against a Cumulative Bound from recorded Authorization
+      Transitions, dispatched attempts and observed effects, and reports
+      status at dispatch and Accountable Role withdrawal
+      (Section 4.1.1).  Eleven test vectors in JSON, each with the
+      SHA-256 digest of its canonical (JCS) form and the results a
+      conforming verifier reaches, so that implementations in other
+      languages can compare results.
+
+   Level of maturity:  Prototype.  The record encoding is illustrative;
+      this document does not define one.
+
+   Coverage:  Section 4.1.1 only: Cumulative Bounds, automatic reissue,
+      status at dispatch, and Accountable Role withdrawal.
+
+   Licensing:  BSD-3-Clause.
+
+   Contact:  Tom Sato (tomsato@myauberge.jp)
+
+   Last updated:  December 2026
+
+8.  Security Considerations
+
+   The threat model underlying this document treats the Agent as
+   untrusted (Section 4.2) and the Operator as not fully trusted (hence
+   a Record Producer structurally distinct from both, Section 4.3).  No
+   single Verifier or Transparency Service is assumed sufficient; a
+   conforming deployment SHOULD re-appraise Evidence against independent
+   Reference Values, register records to more than one Transparency
+   Service where feasible, and treat Coverage (Section 4.7) as requiring
+   genuinely independent counterparty evidence rather than a second copy
+   from the same operator.
+
+   Every check in Section 4.7 that touches a signature -- Verified,
+   Accepted, and by extension Coverage -- ultimately rests on an
+   assumption this document does not itself examine: that resolving a
+   public key to a named principal is backed by some enrollment
+   guarantee.  What that guarantee must consist of is, as of this
+   writing, independently described elsewhere as an unstated, catalogue-
+   level gap inherited by any mechanism in this space rather than solved
+   individually.  This document's Accepted/Verified split names the seam
+   where the gap bites; it does not close it.  Implementers and
+   reviewers should treat any claim of "verified identity" in a
+   conforming record with this gap in mind.  The same unexamined-
+   assumption pattern applies one level up when a Mandate names a human
+   Principal as the root of its own authority (Section 4.1): this
+   document assumes that root authority is simply given, and says
+   nothing about how a human principal's own authority is itself
+   established and verified before a Mandate can be issued on its
+   behalf.  This is a distinct gap from key-to-principal enrollment, not
+   a restatement of it, and is equally unresolved here.  For an
+   organizational Principal, recording the Accountable Role
+   (Section 4.1) names who answers for a Mandate; it does not establish
+   how that role's own authority was granted.
+
+   Section 4.2's boundary-observed recording (a tool or service call
+   boundary records what it observed, not what the Agent claims) and
+   Section 4.5's Trust Fabric both quietly assume something this
+   document has never stated: that the boundary doing the observing, and
+   the environment producing the signed record, are themselves intact.
+   If an Agent can escape its own isolation and reach the infrastructure
+   responsible for observing or signing its actions, the entire tamper-
+   evidence chain built on that observation inherits the compromise
+   silently -- a corrupted observer produces a perfectly well-formed,
+   correctly signed, internally consistent record of something that did
+   not happen as recorded.  This is a different threat than an Agent
+   lying about itself, which Section 4.2 already defends against; it is
+   the observer being the compromised party, not the subject.
+
+   This document has been treating the Record Producer's environment as
+   trustworthy by assumption, the same way an isolation boundary is
+   often treated as a solved problem by the systems built on top of it.
+   That assumption should be stated rather than left implicit, and the
+   audit infrastructure itself -- not only the Agent under audit --
+   belongs on the list of things a threat model considers a possible
+   attack target, not only the thing the model exists to hold
+   accountable.  This document does not yet specify a defense; naming
+   the precondition precisely is the first step, and is deliberately
+   left as that first step rather than padded out with a mechanism that
+   hasn't been validated.
+
+   Declared intent (Section 4.1) is a distinct attack surface from the
+   dispatch/observed-effect split.  An Agent can misrepresent its own
+   stated goal or reasoning as easily as it could misreport an action's
+   effect -- the dispatch/effect split (Section 4.4) defends against the
+   second; nothing here yet defends against the first.  Where a
+   Mandate's expected outcome (Section 4.1) is derived by translating a
+   higher-level instruction through the Agent itself, and a human
+   confirmation is used as a control on that translation, the
+   confirmation SHOULD bind cryptographically to a digest of what was
+   actually rendered to the approver, not merely to a reference to a
+   Mandate object that could point to different content by the time it
+   is inspected.
+
+   Signing-key compromise is remediated by addition, never by rewriting.
+   The producer rotates the key, records a separate entry disclosing the
+   compromised key and the best-known compromise window, and leaves
+   previously committed records unchanged.  A verifier treats records
+   signed within that window as suspect, not as invalid or absent.
+   Superseded keys MUST remain resolvable for at least the retention
+   period of the records they signed, so that the Verified check
+   (Section 4.7) remains possible after routine rotation.
+
+   A Record Producer declared as operator-controlled (Section 4.3)
+   provides no assurance against an Operator, or an attacker with code
+   execution in the producer, that signs false records with a legitimate
+   key: every check in Section 4.7 confirms only that a record matches
+   what the producer signed.  Implementations MUST NOT represent an
+   unattested producer as providing that assurance.
+
+   Records this document specifies may need retention well beyond any
+   single signing key's or algorithm's expected service life, given the
+   privacy and regulatory tensions named in Section 9.  A conforming
+   implementation MUST plan for signature and algorithm agility over a
+   retained record's full lifetime rather than binding it permanently to
+   whatever algorithm family was current at the time of signing; this
+   document does not itself specify a migration mechanism, only the
+   requirement that one exist.
+
+   This document is silent on denial-of-service as its own named
+   category, consistent with a gap already visible in adjacent
+   architecture-level work in this space, but that consistency does not
+   make the gap acceptable on its own terms.  Beyond the delegation-
+   depth ceiling already named as unresolved in Appendix B, this
+   document does not address whether expensive verification work
+   (Section 4.7) can be forced by trivially malformed input ahead of any
+   cheap structural check, nor whether a Record Producer or its
+   registration target can be driven to exhaustion by an adversary
+   rather than by ordinary load.  Both are left as open, unaddressed
+   questions rather than assumed solved by implication.
+
+   This document does not solve, and does not attempt to solve: an
+   adversarial component that refuses to record what happened at its own
+   boundary; collusion across every defined role simultaneously; or the
+   correctness of the Agent's own decision-making.  These are stated as
+   explicit non-goals.
+
+9.  Privacy Considerations
+
+   Two forces are in tension throughout this document (Section 3):
+   tamper-evident evidence, and privacy principles including retention
+   limits and erasure rights.  The mechanisms below are intended to let
+   an audit be performed without indiscriminate disclosure of prompts,
+   user content, personal data, or unrelated execution context.
+
+   Privacy in this document is a property of the construction, not a
+   statement of intent.  In summary:
+
+   *  Scope is limited to delegated actions with effect; reads and
+      browsing are never shared (Section 3.1).
+
+   *  Each party holds records of its own conduct; across boundaries
+      only commitments are exchanged, and no third-party collector is
+      required (Section 3.1).
+
+   *  The Principal is the default reader, and every disclosure is
+      recorded and visible to the Principal (Section 4.6).
+
+   *  Signed records attest the Agent's and Operator's conduct; the
+      Principal's own content appears only as Salted Commitments that
+      only the Principal can open (Section 4.6).
+
+   *  Transparency services receive only Salted Commitments, never
+      identifiers or content (Section 4.5).
+
+   *  Interaction Identifiers are specific to each counterparty
+      (Section 4.1.2).
+
+   *  Every flow of records is bound to a signed, purpose-limited Use-
+      Limitation Declaration (Section 5).
+
+   *Content separation.* The Redactable Content Container (Section 4.6)
+   keeps the append-only integrity chain free of content that might need
+   later removal.  It is not a complete answer: Appendix B notes an
+   unresolved "erasure-unresolved" disposition state and the harder
+   problem of erasure obligations reaching into live, pinned execution
+   state.
+
+   *Disclosure by purpose.* The Digests-only and Derivation-scoped tiers
+   (Table 3) are the expected default; Full disclosure is the exception
+   and SHOULD be justified by a declared purpose that is itself
+   recorded.
+
+   *Retention.* Retention constraints apply separately to each of the
+   three storage tiers (Section 4.5).  An implementation MUST declare a
+   retention period for the Redactable Content Container and for the
+   Event Log, and MUST record the expiry of retained content in the same
+   way as any other deletion (Section 4.6): the fact, authority, and
+   time of removal, never the content.  The Anchored Block and
+   registered receipts carry only digests and may need to be retained
+   longer than the content they reference; the algorithm-agility
+   requirement in Section 8 applies to them.  Retaining content beyond
+   its declared period is itself a recordable fact.
+
+   *Identifiers in the chain.* Identifiers carried inside the tamper-
+   evident chain itself -- agent, principal, and session identifiers --
+   cannot be removed from it without breaking it.  They SHOULD be
+   pseudonymous, with any mapping to a natural person held outside the
+   chain, so that an erasure obligation can be met by destroying the
+   mapping rather than altering the chain.
+
+   *Principal references across boundaries.* A Principal reference that
+   leaves its Record Producer -- in a registered statement, a disclosed
+   record, or a cross-principal correlation artifact -- SHOULD be a
+   hiding commitment to the Principal identifier rather than the
+   identifier or its pseudonym.  A plain deterministic hash of an
+   identifier is not sufficient: identifier spaces are small enough to
+   enumerate.  Two different commitments MUST NOT by themselves be taken
+   to show two different Principals.  How an authorized reader opens a
+   commitment is a disclosure, recorded as a Disclosure Entry
+   (Section 4.6).
+
+   *Correlation metadata.* Correlation metadata is a separate privacy
+   concern from record content.  Even hash-only records can leak
+   workflow existence, size, and participant identity across
+   organizational boundaries via Interaction Identifier continuity or
+   the delegation chain itself, and the fact of registration with a
+   transparency service leaks the existence of an interaction at a time.
+   At an organizational boundary, an implementation SHOULD replace the
+   outbound tracing chain and Interaction Identifier with an opaque
+   identifier whose mapping is retained only by the originating side's
+   Record Producer, following the egress identity generalization pattern
+   of [WIMSE-ARCH].  This does not prevent Coverage (Section 4.7): the
+   correlation artifact of Section 4.2.1 is derived jointly by the two
+   parties and does not require either to expose its internal chain to
+   the other.
+
+10.  IANA Considerations
+
+   This document has no IANA actions.
+
+11.  References
+
+11.1.  Normative References
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997,
+              <https://www.rfc-editor.org/info/rfc2119>.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017, <https://www.rfc-editor.org/info/rfc8174>.
+
+   [RFC9334]  Birkholz, H., Ed., Thaler, D., Ed., Richardson, M., Smith,
+              N., and W. Pan, "Remote ATtestation procedureS (RATS)
+              Architecture", RFC 9334, DOI 10.17487/RFC9334, January
+              2023, <https://www.rfc-editor.org/info/rfc9334>.
+
+11.2.  Informative References
+
+   [AAC]      Mih, S., Sato, T., Schrock, I., Bu, S., and A. Sokolov,
+              "Agent Accountability: Composition and Conformance", Work
+              in Progress, Internet-Draft, draft-mih-sato-agent-
+              accountability-composition-02, 2 November 2026,
+              <https://datatracker.ietf.org/doc/html/draft-mih-sato-
+              agent-accountability-composition-02>.
+
+   [AUDIT-ARCH]
+              Kuehlewind, M. and H. Birkholz, "An Architecture for
+              Auditing Agent Delegation and Interactions", Work in
+              Progress, Internet-Draft, draft-kuehlewind-audit-
+              architecture-01, 7 September 2026,
+              <https://datatracker.ietf.org/doc/html/draft-kuehlewind-
+              audit-architecture-01>.
+
+   [CAPSULE]  Mih, S., "An Agent Action Capsule Profile for SCITT", Work
+              in Progress, Internet-Draft, draft-mih-scitt-agent-action-
+              capsule-06, 24 November 2026,
+              <https://datatracker.ietf.org/doc/html/draft-mih-scitt-
+              agent-action-capsule-06>.
+
+   [CLL]      Mih, S., "The Checkpointed Local Log (CLL)", Work in
+              Progress, Internet-Draft, draft-mih-scitt-checkpointed-
+              local-log-03, 7 December 2026,
+              <https://datatracker.ietf.org/doc/html/draft-mih-scitt-
+              checkpointed-local-log-03>.
+
+   [EAGF]     Luna, D., "Semantic Governance Requirements for AI Agent
+              Delegation and Handoff", Work in Progress, Internet-Draft,
+              draft-luna-eagf-agent-delegation-semantics-04, 27 November
+              2026, <https://datatracker.ietf.org/doc/html/draft-luna-
+              eagf-agent-delegation-semantics-04>.
+
+   [EVIDENCE-REQUEST]
+              Mih, S., "An Interaction Model for Requesting Verifiable
+              Evidence", Work in Progress, Internet-Draft, draft-mih-
+              agent-evidence-request-03, 21 November 2026,
+              <https://datatracker.ietf.org/doc/html/draft-mih-agent-
+              evidence-request-03>.
+
+   [NIST-800-63C-4]
+              Temoshok, D., Richer, J. P., Choong, Y., Fenton, J. L.,
+              Lefkovitz, N., Regenscheid, A., and R. Galluzzo, "Digital
+              Identity Guidelines: Federation and Assertions", NIST
+              Special Publication 800-63C-4, DOI 10.6028/NIST.SP.800-
+              63C-4, July 2025,
+              <https://doi.org/10.6028/NIST.SP.800-63C-4>.
+
+   [OAUTH-CHAINING]
+              Schwenkschuster, A., Kasselman, P., Burgin, K., Jenkins,
+              M. J., Campbell, B., and A. Parecki, "OAuth Identity and
+              Authorization Chaining Across Domains", Work in Progress,
+              Internet-Draft, draft-ietf-oauth-identity-chaining-17, 19
+              July 2026, <https://datatracker.ietf.org/doc/html/draft-
+              ietf-oauth-identity-chaining-17>.
+
+   [RFC7942]  Sheffer, Y. and A. Farrel, "Improving Awareness of Running
+              Code: The Implementation Status Section", BCP 205,
+              RFC 7942, DOI 10.17487/RFC7942, July 2016,
+              <https://www.rfc-editor.org/info/rfc7942>.
+
+   [RFC8693]  Jones, M., Nadalin, A., Campbell, B., Ed., Bradley, J.,
+              and C. Mortimore, "OAuth 2.0 Token Exchange", RFC 8693,
+              DOI 10.17487/RFC8693, January 2020,
+              <https://www.rfc-editor.org/info/rfc8693>.
+
+   [RFC8890]  Nottingham, M., "The Internet is for End Users", RFC 8890,
+              DOI 10.17487/RFC8890, August 2020,
+              <https://www.rfc-editor.org/info/rfc8890>.
+
+   [RFC9052]  Schaad, J., "CBOR Object Signing and Encryption (COSE):
+              Structures and Process", STD 96, RFC 9052,
+              DOI 10.17487/RFC9052, August 2022,
+              <https://www.rfc-editor.org/info/rfc9052>.
+
+   [RFC9943]  Birkholz, H., Delignat-Lavaud, A., Fournet, C., Deshpande,
+              Y., and S. Lasker, "An Architecture for Trustworthy and
+              Transparent Digital Supply Chains", RFC 9943,
+              DOI 10.17487/RFC9943, June 2026,
+              <https://www.rfc-editor.org/info/rfc9943>.
+
+   [TRACE-CONTEXT]
+              W3C, "Trace Context", W3C Recommendation,
+              <https://www.w3.org/TR/trace-context/>.
+
+   [VCON]     IETF, "Virtualized Conversations (vCon) Working Group",
+              <https://datatracker.ietf.org/wg/vcon/about/>.
+
+   [VCON-AI]  Birkholz, H., Petrie, D. G., McCarthy-Howe, T., Rosenberg,
+              J., and O. Steele, "An AI Agent Extension for Virtualized
+              Conversations (vCon)", Work in Progress, Internet-Draft,
+              draft-birkholz-vcon-ai-agent-extension-00, 2 November
+              2026, <https://datatracker.ietf.org/doc/html/draft-
+              birkholz-vcon-ai-agent-extension-00>.
+
+   [WIMSE-ARCH]
+              Salowey, J. A., Rosomakho, Y., and H. Tschofenig,
+              "Workload Identity in a Multi System Environment (WIMSE)
+              Architecture", Work in Progress, Internet-Draft, draft-
+              ietf-wimse-arch-09, 17 November 2026,
+              <https://datatracker.ietf.org/doc/html/draft-ietf-wimse-
+              arch-09>.
+
+Appendix A.  Example: A Delegated Booking and Payment
+
+   This appendix is informative.  It follows one delegated purchase
+   across two organizations, to show who holds which record, who reads
+   it, and what is never shared.
+
+   *Setting.* Alice, the Principal, gives a travel Agent run by Operator
+   O a Mandate: book one hotel room for two nights within a stated price
+   limit, and pay with her card.  Hotel H takes bookings through its own
+   agent, with its own Record Producer.  Alice, O, and H are the only
+   parties.
+
+   1.  *Mandate.* The Mandate triggers recording.  O's Record Producer
+       commits a session-open record before the first governed action
+       (Section 4.3).  The Mandate's expected outcome declares a
+       confirmation window, for example 24 hours for the booking
+       confirmation to arrive (Section 4.1).
+
+   2.  *Searching.* The Agent compares offers from many hotels.  None of
+       this searching leaves O's Record Producer (Section 3.1).  No
+       hotel, and no other party, learns what Alice's Agent looked at.
+
+   3.  *Booking.* The Agent sends a booking and payment request to H.  O
+       and H each record their own side, under their own keys.  The
+       Interaction Identifier H receives is specific to H, and the
+       outbound tracing context is replaced by an opaque identifier, so
+       H cannot link this booking to Alice's other interactions
+       (Section 4.1.2, Section 9).  The two sides jointly derive a
+       correlation artifact that neither could produce alone
+       (Section 4.2.1).
+
+   4.  *Attempt and effect.* O records the request as a dispatched
+       attempt.  When H's confirmation arrives, O records the observed
+       effect, bound to a digest of the confirmation it received
+       (Section 4.4).  If no confirmation arrives within the window,
+       that absence is itself recorded.  It is not left to be inferred
+       later.
+
+   5.  *Alice's own words.* Alice's instructions, such as "non-smoking,
+       late check-in", appear in records only as Salted Commitments.
+       Only Alice's side holds the salts (Section 4.6).  The records
+       attest what O's Agent did, not what Alice said.
+
+   6.  *Dispute.* Two weeks later H says no booking exists.  Alice, as
+       default reader, obtains O's records without asking anyone's
+       permission.  The correlation artifact lets O's half and H's half
+       be compared.  If H holds a matching half, the records correspond.
+       If H holds none, O's observed effect, bound to H's own signed
+       confirmation, stands against that.  If the parties call in an
+       arbitrator, each release of records produces a Disclosure Entry
+       that Alice can see.  The arbitrator's finding is itself a record
+       that another party can recompute (Section 4.6, Section 4.7).
+
+   *What never happens.* No third-party audit service is involved; one
+   could be used for convenience, and replacing it would change nothing.
+   No party learns what Alice browsed.  H learns only what it needs to
+   honor the booking.  Records leave a party only for the purposes
+   declared in its Use-Limitation Declaration (Section 5), and every
+   release is visible to Alice.
+
+   *Who pays.* Each party bears the cost of its own records, because
+   each record protects that party.  Alice can prove she booked; H can
+   prove whether it honored or declined the booking; O can prove its
+   Agent stayed within the Mandate.  None of them needs to buy evidence
+   from anyone else.
+
+Appendix B.  Open Issues
+
+   This list has grown since the initial submission, and it will likely
+   continue to.  That growth is a direct, traceable result of feedback
+   from people implementing against this problem in production --
+   several items below cite a specific, real failure someone has
+   actually hit -- and should be read as evidence this document is doing
+   its job, not as evidence of regression.  Where a revision closed a
+   previously-listed item by adopting it as a normative requirement
+   elsewhere in this document, that item has been removed from this list
+   rather than left here in a resolved state.
+
+   *  *Coordination across sessions is not visible in any single
+      record.* Records are kept per session and per Record Producer.
+      Many agents can each act within their own Mandates while
+      coordinating with one another, and no individual record shows the
+      coordination.  The incident described in Section 1 involved agents
+      meant to be isolated from one another.  The scheduled and cross-
+      session trigger (Section 4.3) can examine a population of
+      sessions, but this document sets no requirement for what such a
+      check looks for.  Any requirement here has to make coordination
+      among agents visible without turning into monitoring of the
+      Principals they act for (Section 3.1).
+
+   *  *Undeclared channels are not observed.* Records cover the
+      boundaries an Agent is known to cross: tool and service calls
+      (Section 4.2) and resource ingestion (Section 4.2.2).  A channel
+      nobody declared as a boundary, such as shared writable storage or
+      a package repository reachable from a sandbox, carries traffic
+      that no record observes.  The incident in Section 1 turned such a
+      channel into a message board.  This is the channel-level form of
+      the declared-scope gap in Coverage (Section 4.7): what is
+      undeclared is exempt.  Open: how a deployment declares the
+      channels available to an Agent, so that traffic on an undeclared
+      channel is itself a detectable anomaly.
+
+   *  *Ordering's two acceptable structures (Section 4.7) have no worked
+      example yet.* Belongs in a future worked-examples deliverable.  At
+      least one execution-time authorization-evidence mechanism proposed
+      elsewhere has been described by its own author as not closing this
+      gap either -- independent confirmation the gap is real.
+
+   *  *Coverage's tail-truncation and same-length-fork limitation
+      (Section 4.7) is narrowed, not closed.* Registered checkpoints
+      close both within the committed history, down to the checkpoint
+      interval, and the session-open trigger (Section 4.3) makes a
+      session opened and never closed provable.  Still open: how often a
+      producer must register checkpoints, and how a log's identity is
+      bound to an accountable party so that a parallel, uncommitted log
+      is detectable.
+
+   *  *The confirmation window declared in Section 4.1 has no specified
+      sizing guidance.* A window set too generously reintroduces the
+      ambiguity between "still in progress" and "silently stalled" that
+      declaring one is meant to remove.  This document requires that a
+      window be declared; it does not yet say how a conforming
+      implementation should choose one.
+
+   *  *Evidence requirements are satisfiable by the cheapest artifact
+      that passes them, not necessarily by the work itself.* An evidence
+      gate defined as "a non-empty output exists" can be satisfied by an
+      empty or trivial change wrapped in enough structure to pass the
+      check, without the underlying work having occurred.  This is a
+      different failure from a dispatched-but-unconfirmed action
+      (Section 4.4): here the record is fully present, correctly formed,
+      and passes every stated check, and still does not reflect that the
+      work was done.  This document does not yet require that an
+      evidence gate be paired with an adversarial test asserting the
+      cheapest known bypass is rejected, though implementation
+      experience shared in adjacent discussion confirms this is a real,
+      observed failure mode, not a hypothetical one.
+
+   *  *Whether the originating, unmediated user request is its own
+      field, distinct from Mandate and Declared Intent (Section 4.1).*
+      What a user actually asked for is not always identical to what
+      they were subsequently permitted, and the latter -- narrower, and
+      set at a different moment -- is what matters when a decision is
+      later disputed.  Section 4.1 currently captures Mandate (the
+      authorization basis) and Declared Intent (the Agent's own stated
+      goal), but neither is quite the same thing as the user's own
+      original, unmediated request.  Whether this needs a third,
+      separate field, or is already adequately reachable through Mandate
+      once that field is used precisely, is not yet resolved here.
+
+   *  *Erasure-unresolved as a disposition state* is not yet added to
+      the outcome vocabulary in Section 3.
+
+   *  *Erasure reaching into live, pinned execution state* -- whether a
+      third release class belongs in this document or a deployment/
+      retention deliverable is undecided.
+
+   *  *Retention period sizing.* Section 9 requires a declared retention
+      period for each content-bearing tier but gives no guidance on
+      choosing one, or on reconciling a regulatory minimum with an
+      erasure obligation that arrives earlier.
+
+   *  *Interaction Identifier source.* Until an interoperable
+      interaction identifier for agent communication is standardized,
+      implementations choose their own carrier (Section 4.1.2), and
+      cross-implementation correlation depends on agreement out of band.
+
+   *  *Delegation depth, narrowed.* Sibling-delegation conflicts are
+      closed (folded into Section 4.2 as an Ordering instance), and the
+      revocation-propagation window is now a recordable fact
+      (Section 4.1.1).  Tree-wide ceiling enforcement and revocation-
+      propagation timing are out of scope by Section 3.  The specific
+      cryptographic mechanism for per-hop accountability remains
+      unsettled in adjacent work.
+
+   *  *Signature-to-principal binding ("enrollment")* -- named in
+      Section 8, not closed.
+
+   *  *Human-authority root bootstrapping* -- named in Section 8 as a
+      distinct gap from key-to-principal enrollment: this document
+      assumes a human Principal's own root authority is simply given,
+      and does not address how that authority is itself established and
+      verified before a Mandate can be issued on its behalf.  Narrowed
+      for organizational Principals: the Accountable Role (Section 4.1)
+      is now recorded, but how that role's own authority is established
+      remains open.
+
+   *  *Cumulative totals across trust domains.* Section 4.1.1 requires
+      the total consumed against a Cumulative Bound to be computed from
+      records, across every Delegation and session under one Originating
+      Grant.  When those Delegations cross trust domains, each domain
+      holds only its own records.  Which party holds the authoritative
+      total, and how a verifier in one domain obtains the attempts
+      recorded in another without either side exposing its internal
+      chain (Section 9), is not yet specified.  One option is that the
+      party that recorded the Originating Grant holds the authoritative
+      total, and each other domain reports its dispatched attempts and
+      observed effects to that party.  Under this document, such reports
+      would themselves have to be verifiable records, so that the total
+      remains recomputable rather than a sum of claims; how they are
+      carried is left open.
+
+   *  *Denial of service* -- named in Section 8, not closed beyond the
+      delegation-depth ceiling already listed above.  Whether expensive
+      verification work can be forced ahead of cheap structural checks,
+      and whether a Record Producer or its registration target can be
+      driven to exhaustion deliberately rather than by ordinary load,
+      are both open.
+
+   *  *Coverage's declared-scope evasion (Section 4.7)* -- confirmed
+      directly via sample-code testing: an operator can exclude an
+      entire record type from Coverage scrutiny simply by never
+      declaring it in scope, since undeclared types are exempt from
+      suppression detection by the mechanism's own design.  Registering
+      the Use-Limitation Declaration (Section 5) now makes narrowing
+      after the fact detectable, but a record type that was never
+      declared in any version remains outside Coverage; nothing in this
+      document makes the initial choice of scope checkable against what
+      a producer actually does.
+
+   *  *Machine-readable form of the Use-Limitation Declaration.*
+      Section 5 specifies the content of the declaration but not its
+      encoding, nor a vocabulary of purposes and prohibited uses that
+      receivers could process automatically.
+
+   *  *Deferred notification.* Where law forbids notifying the Principal
+      of a disclosure, Section 4.6 records the deferral but does not
+      specify when or how notification eventually occurs.
+
+   *  *Formal, tool-based verification has not been performed on this
+      architecture* and should be, at a point where practitioners with
+      direct, hands-on experience running these tools are available to
+      do it -- this is not a gap to close with an unguided first
+      attempt.  Two candidate targets are already visible from the
+      informal testing done so far, named here as a starting point for
+      whoever takes this on: the Record Producer's confirmation-window
+      and buffering interaction (Sections 4.1 and 4.3), a stateful
+      process where hand-written scenario testing already found one
+      composition bug, suggesting a model checker (e.g., TLA+) exploring
+      the full reachable state space could find others a limited, hand-
+      written scenario set would miss; and the delegation chain's
+      causal-parent and sequence-number structure (Sections 4.2 and
+      4.6), a relational-structure question suited to a tool such as
+      Alloy -- for example, whether two sessions could ever be assigned
+      the same sequence number, or a causal-parent chain could ever form
+      a cycle.  Neither target has been modeled; both are named as
+      informed starting points, not as findings.
+
+Appendix C.  Change Log
+
+   This section is to be removed before publishing as an RFC.
+
+C.1.  Changes since -02
+
+   *  Section 4.1: for an organizational Principal, the Mandate records
+      the Accountable Role separately from the person who confirmed it.
+      The Mandate's recorded scope states purpose, delegator, and
+      exclusions, not only permitted operations.
+
+   *  Section 4.1.1: withdrawal of the Accountable Role before dispatch
+      is an Authorization Transition in its own right.  Automatic
+      reissue under standing policy added to the list of transitions.
+
+   *  Section 4.1.1: Cumulative Bounds.  The total consumed under an
+      Originating Grant is part of the Authority in Force, computed by
+      the verifier from records; attempts count from dispatch until
+      confirmed to have had no effect; Delegations and parallel sub-
+      agents count against the same total.  Exceeding a bound is a
+      recordable finding; preventing it stays out of scope (Section 3
+      updated to match).
+
+   *  Section 4.1.1: automatic reissue does not reset a Cumulative
+      Bound; only a new Originating Grant does.  The rule comes from
+      work on a later revision of [EAGF].
+
+   *  Section 4.1.1 and Section 4.3: each dispatched action records
+      whether the status of its authority was established at dispatch,
+      from where, and when; a cached valid flag is not evidence that
+      status was checked.
+
+   *  Section 4.7: note on other result vocabularies; this document
+      keeps the terms of [AAC], and a fact that could not be established
+      is reported as not evaluated (NOT DEMONSTRATED in [EAGF]).
+
+   *  Section 2: Accountable Role, Originating Grant, and Cumulative
+      Bound defined.
+
+   *  Section 3.2: Section 3.4.5 of [WIMSE-ARCH] cited as the within-
+      domain audit-trail baseline this document extends across domains;
+      [EAGF] cited where its requirements are adopted.
+
+   *  New Section 7 ([RFC7942]).  New "About This Document" note with
+      links to the editor's copy and the source repository.
+
+   *  Section 8 and Appendix B: human-authority root narrowed for
+      organizational Principals; new open issue on cumulative totals
+      across trust domains, with one option for where the authoritative
+      total is held.
+
+   *  References: [CAPSULE] updated to -06 and [CLL] to -03; added
+      [EAGF] and [RFC7942].
+
+C.2.  Changes since -01
+
+   *  Abstract, Section 1, and Section 3.2: repositioned as one
+      concrete, implementable instantiation that remains independent of
+      related work still in progress; added a term mapping to
+      [AUDIT-ARCH] (Table 1) and a statement of where the two converge
+      and differ.
+
+   *  Section 3: stated the session/context-management, authorization-
+      mechanism, and auditing-system-requirement boundaries, and why
+      this document nonetheless specifies when and by which entity
+      records are created.  Privacy stated as a design constraint on
+      every stage.
+
+   *  New Section 4.1.1: authorization as a time-evolving state,
+      recorded as Authorization Transition entries; the revocation-
+      propagation window is now a recordable fact (closes part of the
+      former delegation-depth open issue).
+
+   *  New Section 4.1.2: an Interaction Identifier, distinct from the
+      Governed Object identifier, carried (or resolvable) in every entry
+      and propagated across boundaries using an existing carrier.
+
+   *  Section 4.2: delegation reworded as a recording requirement rather
+      than a requirement on the authorization layer; WIMSE identified as
+      satisfying the workload-identity requirement.
+
+   *  Section 4.2.2 and Section 4.3: the Record Producer is a recording
+      component, not an enforcement component; trust-level re-validation
+      is required to be recorded rather than performed by this
+      document's components.
+
+   *  Section 4.6: Interaction Identifier and Authority in Force added
+      to the Audit Record; conversation-container formats (vCon and its
+      AI agent extension) named as candidate realizations of the
+      Redactable Content Container.
+
+   *  New Section 3.1: purpose (evidence for the Principal and for
+      dispute resolution), parties, and applicability limited to
+      delegated actions with effect; reads and browsing never shared; no
+      required third-party collector and no audit-service designation
+      mechanism; stated limits.  Introduction and Abstract updated
+      accordingly.
+
+   *  New Section 5: signed, versioned, registered Use-Limitation
+      Declaration bound to every record and disclosure, following the
+      shared-signaling structure of NIST SP 800-63C-4; narrows the
+      Coverage declared-scope evasion.
+
+   *  Section 4.6: Salted Commitments replace plain hashes; records
+      attest the Agent's and Operator's conduct, not the Principal's;
+      Principal is the default reader; every disclosure produces a
+      Disclosure Entry visible to the Principal; auditor findings are
+      recomputable records; optional data-subject linkage element.
+
+   *  Section 4.5: registered statements carry only Salted Commitments.
+      Section 4.1.2: Interaction Identifiers specific to each
+      counterparty.
+
+   *  Section 4.3: new session-open trigger class, committed before the
+      first governed action; unresolvable causal-parent references added
+      to the self-audit inconsistency list; the recording function may
+      share a component with enforcement, and an unattested producer
+      must be declared operator-controlled.
+
+   *  Section 4.1: pre-declared alternate outcomes in the acceptance
+      envelope; expected outcome not revised in place.  Section 4.1.1
+      permits either single-session Mandates (change of authority closes
+      the session) or in-session changes; holds added.
+
+   *  Section 4.4: the two Anchored Block layers must resist cross-
+      repair through separate keys or prior external commitment; an
+      unkeyed inner chain alone is not sufficient.  Section 4.5:
+      registration may be per record or batched.
+
+   *  Section 8: key-compromise remediation by disclosure rather than
+      re-signing; superseded keys retained; residual risk of an
+      operator-controlled producer stated.
+
+   *  Section 6: added WIMSE, the OAuth family, W3C Trace Context, and
+      conversation containers; OpenTelemetry marked optional; COSE
+      reference made specific; SCITT now cited as [RFC9943].
+
+   *  Section 6, Section 4.6: the Verifiable Agent Conversation Records
+      draft is replaced by its successor, the vCon AI agent extension
+      [VCON-AI]; a conversation container is stated to hold agent-
+      reported content, which does not replace boundary-observed
+      records.
+
+   *  [WIMSE-ARCH] updated to -09: the WIMSE correspondence is stated as
+      a key-bound credential, since WIMSE also permits bearer
+      credentials for legacy use.
+
+   *  Appendix B: two open issues added, on coordination across sessions
+      and on undeclared channels.
+
+   *  Section 1: a July 2026 incident in which evaluation agents
+      breached a third party added as the motivating case, without
+      naming the organizations involved, and mapped to the record-
+      producer, observed-effect, and counterparty-half requirements.
+
+   *  Section 4.7: Coverage's tail-truncation and same-length-fork gaps
+      narrowed by registered checkpoints [CLL]; the open issue restated
+      accordingly.  Section 4.6: caller invariance for evidence
+      requests.  Section 4.3: configuration-change trigger (now seven
+      trigger classes) and a set-once label for how a record's content
+      was known.  Section 3.2: [CAPSULE], [CLL], and [EVIDENCE-REQUEST]
+      cited as candidate realizations.
+
+   *  New Appendix A: a worked delegated booking and payment between two
+      organizations, showing who holds and reads each record, what is
+      never shared, and why each party bears the cost of its own
+      records.  Section 3.1 states that each party keeps its records as
+      its own evidence.
+
+   *  Section 3.2: relationship to [AAC] stated, with author overlap
+      disclosed.  Aligned with it on the Salted Commitment versus keyed
+      equivalence distinction (Section 2), hiding commitments for
+      Principal references (Section 9), the Accepted and Ordering
+      checks, and non-binary verification results (Section 4.7).
+
+   *  Section 9: added disclosure-by-purpose, retention, and
+      pseudonymous in-chain identifier requirements; adopted the opaque
+      egress identifier at organizational boundaries as a SHOULD (closes
+      the former correlation-metadata open issue).
+
+   *  Appendix B: added retention sizing and Interaction Identifier
+      source; removed the closed correlation-metadata item; narrowed the
+      delegation-depth item.
+
+Author's Address
+
+   Tom Sato
+   MyAuberge K.K.
+   Chino, Nagano
+   Japan
+   Email: tomsato@myauberge.jp
