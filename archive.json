@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-13T11:05:04.453757+00:00",
+  "timestamp": "2026-12-15T17:52:17.451374+00:00",
   "repo": "TomSatoGH/agent-audit-refarch",
   "labels": [
     {
@@ -398,9 +398,17 @@
       ],
       "body": "Not yet performed. Two candidate targets: the confirmation-window and buffering interaction (Sections 4.1 and 4.3), suited to a model checker such as TLA+; and the causal-parent and sequence-number structure (Sections 4.2 and 4.6), suited to Alloy (e.g. can two sessions share a sequence number, can a causal-parent chain form a cycle). Help from practitioners experienced with these tools is welcome.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
       "createdAt": "2026-12-07T09:00:20Z",
-      "updatedAt": "2026-12-07T09:00:20Z",
+      "updatedAt": "2026-12-14T12:15:57Z",
       "closedAt": null,
-      "comments": []
+      "comments": [
+        {
+          "author": "rmsxodxod-droid",
+          "authorAssociation": "NONE",
+          "body": "A concrete test case for #19: can the audit report distinguish late confirmation from late persistence?\n\nUsing the effective confirmation deadline after applying any pause under Section 4.3:\n\n- If a valid confirmation tied to the dispatched attempt is first observed after the deadline, retain \u201cnot confirmed by the deadline\u201d and append the later confirmation. Do not infer that the effect failed or that it occurred late.\n- If the designated observer can show that it received the confirmation before the deadline, but the producer committed the record later, preserve both times. A late commit alone should not make the confirmation late.\n- If the receipt time cannot be established, leave timeliness unresolved rather than using the commit time as a substitute.\n\nCould the model check cover these three traces? They exercise Sections 4.1, 4.3, and 4.4 without adding a new verifier status.",
+          "createdAt": "2026-12-14T12:15:57Z",
+          "updatedAt": "2026-12-14T12:15:57Z"
+        }
+      ]
     }
   ],
   "pulls": []
