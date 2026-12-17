@@ -256,6 +256,13 @@
         Agent's log of its own actions can be internally consistent and still
         be false: consistency is a property the Agent controls, checkability
         by an independent party is not.</dd>
+        <dt>Verifier:</dt>
+        <dd>in this document, the party that checks records after the fact
+        (<xref target="verification"/>).  It is distinct from a component that
+        runs checks on an Agent's work before authority is renewed, as in
+        <xref target="VERIFICATION-LEASE"/>, and from a Verifier in the sense
+        of <xref target="RFC9334"/>, which appraises attestation
+        Evidence.</dd>
       </dl>
       <t>Other terms are used in their ordinary sense, or defined at first
       use in <xref target="refarch"/>.</t>
@@ -682,8 +689,9 @@
           interaction.  It can be granted, raised by a step-up approval, narrowed
           when a credential is exchanged or delegated, reissued automatically
           under standing policy, placed on hold pending review, released from
-          hold, left without an Accountable Role, revoked, or allowed to
-          expire.  In agent
+          hold, left without an Accountable Role, found to lack the current
+          evidence of correct work it depends on <xref target="VERIFICATION-LEASE"/>,
+          revoked, or allowed to expire.  In agent
           systems these changes are frequently driven during execution by the
           Agent's own decisions, by delegation, or by human interaction, rather
           than being explicit and predefined.</t>
@@ -695,6 +703,13 @@
           successor under a successor Mandate, or <bcp14>MAY</bcp14> record
           changes within a continuing session.  Either approach satisfies this
           section, provided the requirements below hold.</t>
+          <t>An override that lets an action proceed without the evidence or
+          approval its authority otherwise requires -- including a manual
+          takeover and a continuation capped in time or scope -- is itself an
+          Authorization Transition.  Its responsible actor is the person who
+          approved it.  Where a transition is triggered by a separate record,
+          such as the result of a verification check, the transition entry
+          references that record by digest rather than copying it.</t>
           <t>Each change to the authority applying to a Governed Object
           <bcp14>MUST</bcp14> be recorded as its own Event Log entry (an
           Authorization Transition entry) carrying: the previous and new
@@ -736,6 +751,15 @@
           (<xref target="producer"/>), and a verifier reports a check that
           depends on an unestablished status as not evaluated
           (<xref target="verification"/>), never as passed.</t>
+          <t>A status that was established can still show that authority was
+          not in good standing.  Where the status relied on was obtained at
+          dispatch and showed the authority as lacking current supporting
+          evidence -- for example, a verification lease in its UNVERIFIED state
+          <xref target="VERIFICATION-LEASE"/> -- the record states that
+          established status with its source and time.  A verifier reports
+          the dispatch as a finding, not as not evaluated: someone checked,
+          and the evidence was not there.  Not evaluated is reserved for a
+          status that was never established.</t>
           <t>Status obtained after dispatch does not establish the status at
           dispatch: a verifier reports it as not evaluated and records the
           later time as a finding.  How old a status may be and still count as
@@ -1105,13 +1129,31 @@
           in a different form.  The observing party <bcp14>MUST</bcp14> be
           positioned to read the affected surface directly (the tool's own
           response, the resource's own resulting state), not merely to relay
-          what the Agent asserts about it.</t></li>
+          what the Agent asserts about it.</t>
+          <t>An observed-effect entry records when the observing party
+          received the confirmation, separately from when the entry was
+          committed.  Timeliness against the confirmation window
+          (<xref target="intent"/>), after any pause for buffering
+          (<xref target="producer"/>), is judged by receipt time, but only
+          where that time rests on evidence the producer cannot backdate: a
+          counterparty-signed confirmation carrying its own time, a registered
+          checkpoint that precedes the deadline, or an attested observer
+          distinct from the producer.  A confirmation first observed after the
+          deadline leaves the not-confirmed state in place and is appended to
+          it; nothing is inferred about whether or when the effect occurred.
+          Where receipt time cannot be established, timeliness is not
+          evaluated.</t></li>
         </ul>
         <t>These <bcp14>MAY</bcp14> legitimately diverge without either being
         wrong: a session can dispatch a completion attempt and never receive
         effect confirmation before timeout.  This is not an inconsistency to
         resolve; it is the case this split exists to surface rather than
         silently collapse into a single ambiguous "timeout."</t>
+        <t>Entries are never amended.  A later finding about earlier entries
+        -- for example, that outputs produced after a verification lapsed were
+        not re-validated -- is recorded as a new entry that references the
+        earlier ones.  The earlier entries, and the labels set on them
+        (<xref target="producer"/>), stay as they were.</t>
         <t>At a trigger point, entries are grouped into an
         <strong>Anchored Block</strong>: an entry-level chain within the
         session, plus a session-level root and signature.  The two layers
@@ -1626,7 +1668,7 @@
           the total consumed against a Cumulative Bound from recorded
           Authorization Transitions, dispatched attempts and observed effects,
           and reports status at dispatch and Accountable Role withdrawal
-          (<xref target="authstate"/>).  Eleven test vectors in JSON, each
+          (<xref target="authstate"/>).  Test vectors in JSON, each
           with the SHA-256 digest of its canonical (JCS) form and the results
           a conforming verifier reaches, so that implementations in other
           languages can compare results.</dd>
@@ -2011,6 +2053,14 @@
           </front>
           <seriesInfo name="Internet-Draft" value="draft-mih-scitt-agent-action-capsule-06"/>
         </reference>
+        <reference anchor="VERIFICATION-LEASE" target="https://datatracker.ietf.org/doc/html/draft-marinonimoretto-verification-lease-00">
+          <front>
+            <title>Verification Lease: Renewing an AI Agent's Authority Only with Fresh Evidence of Correct Work</title>
+            <author fullname="Francesco Marinoni Moretto" initials="F." surname="Marinoni Moretto"/>
+            <date day="11" month="December" year="2026"/>
+          </front>
+          <seriesInfo name="Internet-Draft" value="draft-marinonimoretto-verification-lease-00"/>
+        </reference>
         <reference anchor="EAGF" target="https://datatracker.ietf.org/doc/html/draft-luna-eagf-agent-delegation-semantics-05">
           <front>
             <title>Semantic Governance Requirements for AI Agent Delegation and Handoff</title>
@@ -2315,6 +2365,19 @@
           <li><t><xref target="implstatus"/>: the reference verifier follows
           these rules and reports the policy it applied; the expected result
           of vector 11 changes from pass to indeterminate.</t></li>
+          <li><t><xref target="authstate"/>: a status established at dispatch
+          that shows authority lacking current evidence is recorded as such
+          and reported as a finding, not as not evaluated.  Overrides, manual
+          takeovers and capped continuations are Authorization Transitions.
+          A lapse of evidence of correct work is listed as a trigger, and a
+          triggering record is referenced by digest.  <xref target="VERIFICATION-LEASE"/>
+          cited.</t></li>
+          <li><t><xref target="eventlog"/>: observed effects record receipt
+          time separately from commit time, and timeliness is judged by a
+          receipt time the producer cannot backdate.  Later findings about
+          earlier entries are new entries; entries are never amended.</t></li>
+          <li><t><xref target="terminology"/>: "Verifier" defined, and
+          distinguished from other uses of the word.</t></li>
         </ul>
       </section>
       <section anchor="changes-03">

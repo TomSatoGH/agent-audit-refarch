@@ -32,6 +32,7 @@ npm run digest -- test/vectors/05-automatic-reissue-does-not-reset.json
 | Delegations and parallel sub-agents count against one Originating Grant | 07 |
 | Exceeding the bound is a finding (preventing it is out of scope) | 02, 03, 05, 07 |
 | Status at dispatch: not established, too old, or obtained after dispatch, is `not_evaluated` | 09 |
+| Status established at dispatch but showing the authority without current evidence is a finding, `fail` | 18 |
 | Withdrawal of the Accountable Role is a transition of its own | 10 |
 | An unresolvable authority is `not_evaluated`; a grant it could take over its bound is `indeterminate` | 11 |
 | An attempt stays counted while any observed effect shows an effect; a conflict is a finding | pending |

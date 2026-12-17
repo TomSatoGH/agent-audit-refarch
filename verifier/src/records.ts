@@ -44,7 +44,17 @@ export interface RoleWithdrawnRecord {
 
 /** How the status of authority was known at dispatch (Section 4.1.1). */
 export type StatusAtDispatch =
-  | { established: true; source: string; obtained_at: string }
+  | {
+      established: true;
+      source: string;
+      obtained_at: string;
+      /**
+       * What the established status showed.  "unverified": the authority
+       * lacked current supporting evidence, for example a verification lease
+       * with no current passing record.  Absent means in good standing.
+       */
+      state?: "current" | "unverified";
+    }
   | { established: false };
 
 /** A dispatched attempt (Section 4.4). */

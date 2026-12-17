@@ -1,0 +1,73 @@
+{
+  "id": "18-status-established-unverified",
+  "description": "Status was established at dispatch and showed the authority without current supporting evidence: a finding, not not_evaluated.",
+  "draft_section": "4.1.1",
+  "records": [
+    {
+      "type": "authority",
+      "id": "g1",
+      "parent": null,
+      "issued_by": "principal",
+      "at": "2026-12-08T09:00:00Z",
+      "bound": {
+        "unit": "count",
+        "limit": 5
+      }
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x1",
+      "authority": "g1",
+      "at": "2026-12-08T09:01:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "verification-lease",
+        "obtained_at": "2026-12-08T09:01:00Z"
+      }
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x2",
+      "authority": "g1",
+      "at": "2026-12-08T09:02:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "verification-lease",
+        "obtained_at": "2026-12-08T09:02:00Z",
+        "state": "unverified"
+      }
+    }
+  ],
+  "records_sha256": "00c59b455f31cc5e3dfbaa6aec085e487e7b419d636f090509a265fbbbafdc7f",
+  "expected": {
+    "grants": [
+      {
+        "grant": "g1",
+        "total": 2,
+        "result": "pass",
+        "counted": [
+          "x1",
+          "x2"
+        ],
+        "released": []
+      }
+    ],
+    "attempts": [
+      {
+        "attempt": "x1",
+        "grant": "g1",
+        "status_at_dispatch": "pass",
+        "accountable_role": "pass"
+      },
+      {
+        "attempt": "x2",
+        "grant": "g1",
+        "status_at_dispatch": "fail",
+        "accountable_role": "pass"
+      }
+    ],
+    "findings": [
+      "dispatched_while_unverified:x2"
+    ]
+  }
+}

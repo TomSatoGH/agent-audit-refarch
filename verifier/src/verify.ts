@@ -55,7 +55,8 @@ export interface Finding {
     | "conflicting_effects"
     | "duplicate_id"
     | "status_after_dispatch"
-    | "amount_missing";
+    | "amount_missing"
+    | "dispatched_while_unverified";
   ref: string;
   detail?: string;
 }
@@ -200,6 +201,12 @@ export function verify(records: RecordEntry[], options: Options = {}): Report {
       } else if (age > maxAge) {
         status = "not_evaluated";
         detail = `status obtained ${Math.round(age / 1000)}s before dispatch`;
+      } else if (s.state === "unverified") {
+        // Status was established, and it showed the authority without
+        // current supporting evidence: a finding, not a missing input.
+        status = "fail";
+        detail = `status established at dispatch: unverified (${s.source})`;
+        findings.push({ kind: "dispatched_while_unverified", ref: at.id });
       } else {
         status = "pass";
       }
