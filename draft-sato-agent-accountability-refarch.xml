@@ -736,6 +736,14 @@
           (<xref target="producer"/>), and a verifier reports a check that
           depends on an unestablished status as not evaluated
           (<xref target="verification"/>), never as passed.</t>
+          <t>Status obtained after dispatch does not establish the status at
+          dispatch: a verifier reports it as not evaluated and records the
+          later time as a finding.  How old a status may be and still count as
+          established at dispatch is a declared value, set in the Mandate or
+          in the verifier's published policy, and a verifier's report states
+          the value it applied.  Otherwise two verifiers reading the same
+          record could reach different results without either result showing
+          why.</t>
           <t><strong>Cumulative Bounds.</strong> Where a Mandate declares a
           Cumulative Bound <xref target="EAGF"/>, the Authority in Force includes the bound, its
           unit, and the total consumed under the Originating Grant.  A verifier
@@ -761,6 +769,20 @@
           a credential on a schedule would reset the bound each time and
           remove it in effect.  <xref target="EAGF"/> states the same
           rule.</t>
+          <t>Several record conditions affect the total, and each is a
+          finding in its own right.  An attempt for which observed effects
+          conflict -- one showing an effect, another none -- remains counted,
+          since a later report of no effect does not undo an effect already
+          observed.  An observed effect with no recorded dispatched attempt is
+          a finding, as it shows an action outside the record.  Where a
+          Cumulative Bound is a spend and a counted attempt carries no amount,
+          the total cannot be computed: the result is a failure if the known
+          amounts alone already exceed the bound, and not evaluated
+          otherwise.  An attempt whose authority cannot be resolved to an
+          Originating Grant is not evaluated, and could belong to any grant;
+          for each grant it could take over its bound, the result is
+          indeterminate rather than passed, so that citing an unresolvable
+          authority cannot place an attempt outside every total.</t>
           <t>A total that exceeds the declared bound is a detectable finding.
           Preventing the excess, within one Agent or across a delegation tree,
           is an enforcement matter (<xref target="scope"/>).  Which party holds
@@ -2283,6 +2305,16 @@
           states the Cumulative Bound rules of <xref target="authstate"/>;
           Cumulative Bound mapped to its Cumulative Action Bound
           (<xref target="terminology"/>).</t></li>
+          <li><t><xref target="authstate"/>: status obtained after dispatch is
+          not established; the maximum status age is declared and reported.
+          Findings and results specified for conflicting observed effects, an
+          observed effect without a recorded attempt, a missing amount under a
+          spend bound, and an attempt whose authority cannot be resolved.  From
+          cases contributed by implementers comparing results against the
+          test vectors.</t></li>
+          <li><t><xref target="implstatus"/>: the reference verifier follows
+          these rules and reports the policy it applied; the expected result
+          of vector 11 changes from pass to indeterminate.</t></li>
         </ul>
       </section>
       <section anchor="changes-03">

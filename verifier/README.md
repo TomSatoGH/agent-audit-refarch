@@ -31,9 +31,12 @@ npm run digest -- test/vectors/05-automatic-reissue-does-not-reset.json
 | Only a new grant by the Principal or its Accountable Role starts a new total | 06 |
 | Delegations and parallel sub-agents count against one Originating Grant | 07 |
 | Exceeding the bound is a finding (preventing it is out of scope) | 02, 03, 05, 07 |
-| Status at dispatch: not established, or too old, is `not_evaluated` | 09 |
+| Status at dispatch: not established, too old, or obtained after dispatch, is `not_evaluated` | 09 |
 | Withdrawal of the Accountable Role is a transition of its own | 10 |
-| An unresolvable authority is `not_evaluated`, counted against nothing | 11 |
+| An unresolvable authority is `not_evaluated`; a grant it could take over its bound is `indeterminate` | 11 |
+| An attempt stays counted while any observed effect shows an effect; a conflict is a finding | pending |
+| An observed effect with no recorded attempt is a finding | pending |
+| A missing amount under a spend bound is a finding; `fail` if the known amounts already exceed the bound, otherwise `not_evaluated` | pending |
 
 Results use the terms of draft-mih-sato-agent-accountability-composition:
 `pass`, `fail`, `not_evaluated`, `indeterminate`.
@@ -45,7 +48,9 @@ Each file in `test/vectors/` is one JSON object:
 * `records`: the input, a list of records (see `src/records.ts`).
 * `records_sha256`: SHA-256 of the JCS (RFC 8785) form of `records`, so that
   another implementation can confirm it read the same input.
-* `options`: verifier options, if any (`maxStatusAgeSeconds`).
+* `options`: verifier options, if any (`maxStatusAgeSeconds`, default 300).
+  The verifier states the value it applied in the `policy` field of its
+  report, so two reports reached under different policies can be told apart.
 * `expected`: the results another implementation should reach.
   * `grants`: per Originating Grant, the `total` and `result`, and where given
     the `counted` and `released` attempts.

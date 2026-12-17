@@ -53,12 +53,16 @@ export interface Finding {
     | "no_originating_grant"
     | "effect_without_attempt"
     | "conflicting_effects"
-    | "duplicate_id";
+    | "duplicate_id"
+    | "status_after_dispatch"
+    | "amount_missing";
   ref: string;
   detail?: string;
 }
 
 export interface Report {
+  /** The verifier policy applied, so that two reports can be compared. */
+  policy: { maxStatusAgeSeconds: number };
   grants: GrantReport[];
   attempts: AttemptReport[];
   findings: Finding[];
@@ -77,7 +81,8 @@ type Resolution =
   | { ok: false; result: Result; finding: Finding };
 
 export function verify(records: RecordEntry[], options: Options = {}): Report {
-  const maxAge = (options.maxStatusAgeSeconds ?? 300) * 1000;
+  const maxAgeSeconds = options.maxStatusAgeSeconds ?? 300;
+  const maxAge = maxAgeSeconds * 1000;
   const findings: Finding[] = [];
 
   const authorities = new Map<string, AuthorityRecord>();
@@ -168,6 +173,9 @@ export function verify(records: RecordEntry[], options: Options = {}): Report {
   );
 
   const byGrant = new Map<string, AttemptRecord[]>();
+  // Attempts citing an authority that cannot be resolved.  Each could belong
+  // to any Originating Grant, so it is weighed against every one of them.
+  const unresolved: AttemptRecord[] = [];
   const attemptReports: AttemptReport[] = [];
 
   for (const at of ordered) {
@@ -184,8 +192,11 @@ export function verify(records: RecordEntry[], options: Options = {}): Report {
     } else {
       const age = dispatched - time(s.obtained_at);
       if (age < 0) {
-        status = "indeterminate";
+        // A check made after dispatch does not establish the status at
+        // dispatch: a required input is missing.
+        status = "not_evaluated";
         detail = "status obtained after dispatch";
+        findings.push({ kind: "status_after_dispatch", ref: at.id });
       } else if (age > maxAge) {
         status = "not_evaluated";
         detail = `status obtained ${Math.round(age / 1000)}s before dispatch`;
@@ -211,6 +222,7 @@ export function verify(records: RecordEntry[], options: Options = {}): Report {
     } else {
       role = res.result;
       findings.push({ ...res.finding, ref: at.id });
+      if (res.finding.kind === "unresolvable_authority") unresolved.push(at);
     }
 
     attemptReports.push({
@@ -246,7 +258,8 @@ export function verify(records: RecordEntry[], options: Options = {}): Report {
       const rel = releasedAt(a.id);
       const w = weight(a);
       if (w === null) {
-        missing = `amount missing on ${a.id}`;
+        missing = missing ?? `amount missing on ${a.id}`;
+        findings.push({ kind: "amount_missing", ref: a.id });
         continue;
       }
       if (rel !== null) {
@@ -285,15 +298,31 @@ export function verify(records: RecordEntry[], options: Options = {}): Report {
     if (!bound) {
       result = "pass";
       detail = "no cumulative bound declared";
+    } else if (total > bound.limit) {
+      // Known amounts alone already exceed the bound: a missing amount
+      // cannot bring the total back within it.
+      result = "fail";
+      detail = `first over the bound: ${firstOver}` + (missing ? `; ${missing}` : "");
+      findings.push({ kind: "bound_exceeded", ref: g, detail: `${total} > ${bound.limit} ${bound.unit}` });
     } else if (missing) {
       result = "not_evaluated";
       detail = missing;
-    } else if (total > bound.limit) {
-      result = "fail";
-      detail = `first over the bound: ${firstOver}`;
-      findings.push({ kind: "bound_exceeded", ref: g, detail: `${total} > ${bound.limit} ${bound.unit}` });
     } else {
       result = "pass";
+      // Would the unresolved attempts, if they belong to this grant, take it
+      // over the bound?  If so the result cannot be settled.
+      const open = unresolved.filter((a) => releasedAt(a.id) === null);
+      let extra = 0;
+      let unknown = false;
+      for (const a of open) {
+        const w = weight(a);
+        if (w === null) unknown = true;
+        else extra += w;
+      }
+      if (open.length > 0 && (unknown || total + extra > bound.limit)) {
+        result = "indeterminate";
+        detail = `unresolved attempts could exceed the bound: ${open.map((a) => a.id).join(", ")}`;
+      }
     }
 
     grantReports.push({
@@ -308,5 +337,10 @@ export function verify(records: RecordEntry[], options: Options = {}): Report {
     });
   }
 
-  return { grants: grantReports, attempts: attemptReports, findings };
+  return {
+    policy: { maxStatusAgeSeconds: maxAgeSeconds },
+    grants: grantReports,
+    attempts: attemptReports,
+    findings,
+  };
 }
