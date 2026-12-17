@@ -204,7 +204,8 @@
         <dd>a limit a Mandate declares on the total of what may be done under
         one Originating Grant -- a count, a spend, a rate, or similar -- as
         distinct from a limit on any single action
-        (<xref target="authstate"/>).</dd>
+        (<xref target="authstate"/>).  It corresponds to a Cumulative Action
+        Bound in <xref target="EAGF"/>.</dd>
         <dt>Governed Object:</dt>
         <dd>the specific resource instance a Mandate names.</dd>
         <dt>Interaction Identifier:</dt>
@@ -758,8 +759,8 @@
           unchanged.  Only a new Originating Grant, itself recorded as an
           Authorization Transition, starts a new total.  Otherwise, reissuing
           a credential on a schedule would reset the bound each time and
-          remove it in effect.  This rule comes from work on the revision of
-          <xref target="EAGF"/> that follows the version cited here.</t>
+          remove it in effect.  <xref target="EAGF"/> states the same
+          rule.</t>
           <t>A total that exceeds the declared bound is a detectable finding.
           Preventing the excess, within one Agent or across a delegation tree,
           is an enforcement matter (<xref target="scope"/>).  Which party holds
@@ -1988,13 +1989,13 @@
           </front>
           <seriesInfo name="Internet-Draft" value="draft-mih-scitt-agent-action-capsule-06"/>
         </reference>
-        <reference anchor="EAGF" target="https://datatracker.ietf.org/doc/html/draft-luna-eagf-agent-delegation-semantics-04">
+        <reference anchor="EAGF" target="https://datatracker.ietf.org/doc/html/draft-luna-eagf-agent-delegation-semantics-05">
           <front>
             <title>Semantic Governance Requirements for AI Agent Delegation and Handoff</title>
             <author fullname="David Luna" initials="D." surname="Luna"/>
-            <date day="27" month="November" year="2026"/>
+            <date day="16" month="December" year="2026"/>
           </front>
-          <seriesInfo name="Internet-Draft" value="draft-luna-eagf-agent-delegation-semantics-04"/>
+          <seriesInfo name="Internet-Draft" value="draft-luna-eagf-agent-delegation-semantics-05"/>
         </reference>
         <reference anchor="RFC7942" target="https://www.rfc-editor.org/info/rfc7942">
           <front>
@@ -2275,6 +2276,15 @@
 
     <section anchor="changes" removeInRFC="true">
       <name>Change Log</name>
+      <section anchor="changes-04">
+        <name>Changes since -03</name>
+        <ul>
+          <li><t>References: <xref target="EAGF"/> updated to -05, which
+          states the Cumulative Bound rules of <xref target="authstate"/>;
+          Cumulative Bound mapped to its Cumulative Action Bound
+          (<xref target="terminology"/>).</t></li>
+        </ul>
+      </section>
       <section anchor="changes-03">
         <name>Changes since -02</name>
         <ul>
