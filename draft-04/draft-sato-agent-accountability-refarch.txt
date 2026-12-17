@@ -305,6 +305,12 @@ Table of Contents
       consistent and still be false: consistency is a property the Agent
       controls, checkability by an independent party is not.
 
+   Verifier:  in this document, the party that checks records after the
+      fact (Section 4.7).  It is distinct from a component that runs
+      checks on an Agent's work before authority is renewed, as in
+      [VERIFICATION-LEASE], and from a Verifier in the sense of
+      [RFC9334], which appraises attestation Evidence.
+
    Other terms are used in their ordinary sense, or defined at first use
    in Section 4.
 
@@ -732,10 +738,12 @@ Table of Contents
    interaction.  It can be granted, raised by a step-up approval,
    narrowed when a credential is exchanged or delegated, reissued
    automatically under standing policy, placed on hold pending review,
-   released from hold, left without an Accountable Role, revoked, or
-   allowed to expire.  In agent systems these changes are frequently
-   driven during execution by the Agent's own decisions, by delegation,
-   or by human interaction, rather than being explicit and predefined.
+   released from hold, left without an Accountable Role, found to lack
+   the current evidence of correct work it depends on
+   [VERIFICATION-LEASE], revoked, or allowed to expire.  In agent
+   systems these changes are frequently driven during execution by the
+   Agent's own decisions, by delegation, or by human interaction, rather
+   than being explicit and predefined.
 
    Authority is never changed in place.  Each change is a new,
    separately recorded fact; a reader never has to reason about a
@@ -745,6 +753,14 @@ Table of Contents
    successor under a successor Mandate, or MAY record changes within a
    continuing session.  Either approach satisfies this section, provided
    the requirements below hold.
+
+   An override that lets an action proceed without the evidence or
+   approval its authority otherwise requires -- including a manual
+   takeover and a continuation capped in time or scope -- is itself an
+   Authorization Transition.  Its responsible actor is the person who
+   approved it.  Where a transition is triggered by a separate record,
+   such as the result of a verification check, the transition entry
+   references that record by digest rather than copying it.
 
    Each change to the authority applying to a Governed Object MUST be
    recorded as its own Event Log entry (an Authorization Transition
@@ -787,6 +803,16 @@ Table of Contents
    statement is labelled like any other record content (Section 4.3),
    and a verifier reports a check that depends on an unestablished
    status as not evaluated (Section 4.7), never as passed.
+
+   A status that was established can still show that authority was not
+   in good standing.  Where the status relied on was obtained at
+   dispatch and showed the authority as lacking current supporting
+   evidence -- for example, a verification lease in its UNVERIFIED state
+   [VERIFICATION-LEASE] -- the record states that established status
+   with its source and time.  A verifier reports the dispatch as a
+   finding, not as not evaluated: someone checked, and the evidence was
+   not there.  Not evaluated is reserved for a status that was never
+   established.
 
    Status obtained after dispatch does not establish the status at
    dispatch: a verifier reports it as not evaluated and records the
@@ -1176,11 +1202,30 @@ Table of Contents
       resulting state), not merely to relay what the Agent asserts about
       it.
 
+      An observed-effect entry records when the observing party received
+      the confirmation, separately from when the entry was committed.
+      Timeliness against the confirmation window (Section 4.1), after
+      any pause for buffering (Section 4.3), is judged by receipt time,
+      but only where that time rests on evidence the producer cannot
+      backdate: a counterparty-signed confirmation carrying its own
+      time, a registered checkpoint that precedes the deadline, or an
+      attested observer distinct from the producer.  A confirmation
+      first observed after the deadline leaves the not-confirmed state
+      in place and is appended to it; nothing is inferred about whether
+      or when the effect occurred.  Where receipt time cannot be
+      established, timeliness is not evaluated.
+
    These MAY legitimately diverge without either being wrong: a session
    can dispatch a completion attempt and never receive effect
    confirmation before timeout.  This is not an inconsistency to
    resolve; it is the case this split exists to surface rather than
    silently collapse into a single ambiguous "timeout."
+
+   Entries are never amended.  A later finding about earlier entries --
+   for example, that outputs produced after a verification lapsed were
+   not re-validated -- is recorded as a new entry that references the
+   earlier ones.  The earlier entries, and the labels set on them
+   (Section 4.3), stay as they were.
 
    At a trigger point, entries are grouped into an *Anchored Block*: an
    entry-level chain within the session, plus a session-level root and
@@ -1725,10 +1770,10 @@ Table of Contents
       consumed against a Cumulative Bound from recorded Authorization
       Transitions, dispatched attempts and observed effects, and reports
       status at dispatch and Accountable Role withdrawal
-      (Section 4.1.1).  Eleven test vectors in JSON, each with the
-      SHA-256 digest of its canonical (JCS) form and the results a
-      conforming verifier reaches, so that implementations in other
-      languages can compare results.
+      (Section 4.1.1).  Test vectors in JSON, each with the SHA-256
+      digest of its canonical (JCS) form and the results a conforming
+      verifier reaches, so that implementations in other languages can
+      compare results.
 
    Level of maturity:  Prototype.  The record encoding is illustrative;
       this document does not define one.
@@ -2067,6 +2112,14 @@ Table of Contents
               2026, <https://datatracker.ietf.org/doc/html/draft-
               birkholz-vcon-ai-agent-extension-00>.
 
+   [VERIFICATION-LEASE]
+              Marinoni Moretto, F., "Verification Lease: Renewing an AI
+              Agent's Authority Only with Fresh Evidence of Correct
+              Work", Work in Progress, Internet-Draft, draft-
+              marinonimoretto-verification-lease-00, 11 December 2026,
+              <https://datatracker.ietf.org/doc/html/draft-
+              marinonimoretto-verification-lease-00>.
+
    [WIMSE-ARCH]
               Salowey, J. A., Rosomakho, Y., and H. Tschofenig,
               "Workload Identity in a Multi System Environment (WIMSE)
@@ -2344,6 +2397,22 @@ C.1.  Changes since -03
    *  Section 7: the reference verifier follows these rules and reports
       the policy it applied; the expected result of vector 11 changes
       from pass to indeterminate.
+
+   *  Section 4.1.1: a status established at dispatch that shows
+      authority lacking current evidence is recorded as such and
+      reported as a finding, not as not evaluated.  Overrides, manual
+      takeovers and capped continuations are Authorization Transitions.
+      A lapse of evidence of correct work is listed as a trigger, and a
+      triggering record is referenced by digest.  [VERIFICATION-LEASE]
+      cited.
+
+   *  Section 4.4: observed effects record receipt time separately from
+      commit time, and timeliness is judged by a receipt time the
+      producer cannot backdate.  Later findings about earlier entries
+      are new entries; entries are never amended.
+
+   *  Section 2: "Verifier" defined, and distinguished from other uses
+      of the word.
 
 C.2.  Changes since -02
 

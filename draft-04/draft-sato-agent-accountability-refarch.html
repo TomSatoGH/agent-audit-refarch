@@ -1542,6 +1542,15 @@ svg {
         be false: consistency is a property the Agent controls, checkability
         by an independent party is not.<a href="#section-2-1.34" class="pilcrow">¶</a>
 </dd>
+        <dd class="break"></dd>
+<dt id="section-2-1.35">Verifier:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-1.36">in this document, the party that checks records after the fact
+        (<a href="#verification" class="auto internal xref">Section 4.7</a>).  It is distinct from a component that
+        runs checks on an Agent's work before authority is renewed, as in
+        <span>[<a href="#VERIFICATION-LEASE" class="cite xref">VERIFICATION-LEASE</a>]</span>, and from a Verifier in the sense
+        of <span>[<a href="#RFC9334" class="cite xref">RFC9334</a>]</span>, which appraises attestation
+        Evidence.<a href="#section-2-1.36" class="pilcrow">¶</a>
+</dd>
       <dd class="break"></dd>
 </dl>
 <p id="section-2-2">Other terms are used in their ordinary sense, or defined at first
@@ -2011,8 +2020,9 @@ svg {
           interaction.  It can be granted, raised by a step-up approval, narrowed
           when a credential is exchanged or delegated, reissued automatically
           under standing policy, placed on hold pending review, released from
-          hold, left without an Accountable Role, revoked, or allowed to
-          expire.  In agent
+          hold, left without an Accountable Role, found to lack the current
+          evidence of correct work it depends on <span>[<a href="#VERIFICATION-LEASE" class="cite xref">VERIFICATION-LEASE</a>]</span>,
+          revoked, or allowed to expire.  In agent
           systems these changes are frequently driven during execution by the
           Agent's own decisions, by delegation, or by human interaction, rather
           than being explicit and predefined.<a href="#section-4.1.1-1" class="pilcrow">¶</a></p>
@@ -2024,35 +2034,42 @@ svg {
           successor under a successor Mandate, or <span class="bcp14">MAY</span> record
           changes within a continuing session.  Either approach satisfies this
           section, provided the requirements below hold.<a href="#section-4.1.1-2" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-3">Each change to the authority applying to a Governed Object
+<p id="section-4.1.1-3">An override that lets an action proceed without the evidence or
+          approval its authority otherwise requires -- including a manual
+          takeover and a continuation capped in time or scope -- is itself an
+          Authorization Transition.  Its responsible actor is the person who
+          approved it.  Where a transition is triggered by a separate record,
+          such as the result of a verification check, the transition entry
+          references that record by digest rather than copying it.<a href="#section-4.1.1-3" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-4">Each change to the authority applying to a Governed Object
           <span class="bcp14">MUST</span> be recorded as its own Event Log entry (an
           Authorization Transition entry) carrying: the previous and new
           authority, or references to the credentials that carry them; the
           triggering event; the responsible actor; and the time the change took
           effect.  Where the state is a token-status state, the entry
           <span class="bcp14">SHOULD</span> reference the status mechanism the credential
-          already uses rather than restating it.<a href="#section-4.1.1-3" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-4">The ordered Authorization Transition entries for a Governed Object
+          already uses rather than restating it.<a href="#section-4.1.1-4" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-5">The ordered Authorization Transition entries for a Governed Object
           <span class="bcp14">MUST</span> be sufficient for a verifier to reconstruct the
           Authority in Force at any point in the session.  A reader comparing an
           action against its Mandate compares it against the Authority in Force
           when the action was dispatched, not against the Mandate as first
-          issued.<a href="#section-4.1.1-4" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-5">A revocation that has been issued but has not yet propagated to
+          issued.<a href="#section-4.1.1-5" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-6">A revocation that has been issued but has not yet propagated to
           every holder is itself an Authorization Transition entry: the entry
           records when the revocation was issued, and each holder's subsequent
           record of acting or refusing records when it took effect there.  The
           interval between them -- the revocation-propagation window -- is
           therefore recoverable from the record.  Preventing action inside that
-          window remains an enforcement matter (<a href="#scope" class="auto internal xref">Section 3</a>).<a href="#section-4.1.1-5" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-6">Withdrawal of the Accountable Role (<a href="#intent" class="auto internal xref">Section 4.1</a>) before
+          window remains an enforcement matter (<a href="#scope" class="auto internal xref">Section 3</a>).<a href="#section-4.1.1-6" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-7">Withdrawal of the Accountable Role (<a href="#intent" class="auto internal xref">Section 4.1</a>) before
           an action is dispatched is an Authorization Transition in its own
           right, and <span class="bcp14">MUST</span> be recorded even when no credential
           changes.  A credential can remain technically valid after the role
           that answers for it has been withdrawn; without this entry, an action
           dispatched in that state would be compared against Authority in Force
-          that still appears to have an accountable owner.<a href="#section-4.1.1-6" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-7"><strong>Status at dispatch.</strong> For each dispatched action,
+          that still appears to have an accountable owner.<a href="#section-4.1.1-7" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-8"><strong>Status at dispatch.</strong> For each dispatched action,
           the record <span class="bcp14">MUST</span> state whether the status of the
           authority relied on was established at the time of dispatch, from
           which source, and when that status was obtained.  Where status could
@@ -2064,16 +2081,25 @@ svg {
           statement is labelled like any other record content
           (<a href="#producer" class="auto internal xref">Section 4.3</a>), and a verifier reports a check that
           depends on an unestablished status as not evaluated
-          (<a href="#verification" class="auto internal xref">Section 4.7</a>), never as passed.<a href="#section-4.1.1-7" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-8">Status obtained after dispatch does not establish the status at
+          (<a href="#verification" class="auto internal xref">Section 4.7</a>), never as passed.<a href="#section-4.1.1-8" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-9">A status that was established can still show that authority was
+          not in good standing.  Where the status relied on was obtained at
+          dispatch and showed the authority as lacking current supporting
+          evidence -- for example, a verification lease in its UNVERIFIED state
+          <span>[<a href="#VERIFICATION-LEASE" class="cite xref">VERIFICATION-LEASE</a>]</span> -- the record states that
+          established status with its source and time.  A verifier reports
+          the dispatch as a finding, not as not evaluated: someone checked,
+          and the evidence was not there.  Not evaluated is reserved for a
+          status that was never established.<a href="#section-4.1.1-9" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-10">Status obtained after dispatch does not establish the status at
           dispatch: a verifier reports it as not evaluated and records the
           later time as a finding.  How old a status may be and still count as
           established at dispatch is a declared value, set in the Mandate or
           in the verifier's published policy, and a verifier's report states
           the value it applied.  Otherwise two verifiers reading the same
           record could reach different results without either result showing
-          why.<a href="#section-4.1.1-8" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-9"><strong>Cumulative Bounds.</strong> Where a Mandate declares a
+          why.<a href="#section-4.1.1-10" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-11"><strong>Cumulative Bounds.</strong> Where a Mandate declares a
           Cumulative Bound <span>[<a href="#EAGF" class="cite xref">EAGF</a>]</span>, the Authority in Force includes the bound, its
           unit, and the total consumed under the Originating Grant.  A verifier
           computes that total from the recorded dispatched attempts and
@@ -2088,8 +2114,8 @@ svg {
           any number of actions inside one confirmation window.  Every
           Delegation and session deriving from the Originating Grant, including
           those held by sub-agents acting in parallel, counts against the same
-          total.<a href="#section-4.1.1-9" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-10">A Delegation, credential, or session issued automatically under
+          total.<a href="#section-4.1.1-11" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-12">A Delegation, credential, or session issued automatically under
           standing policy, without a new grant by the Principal or its
           Accountable Role, is an Authorization Transition, since it changes
           the authority in force, but it carries the running total forward
@@ -2097,8 +2123,8 @@ svg {
           Authorization Transition, starts a new total.  Otherwise, reissuing
           a credential on a schedule would reset the bound each time and
           remove it in effect.  <span>[<a href="#EAGF" class="cite xref">EAGF</a>]</span> states the same
-          rule.<a href="#section-4.1.1-10" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-11">Several record conditions affect the total, and each is a
+          rule.<a href="#section-4.1.1-12" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-13">Several record conditions affect the total, and each is a
           finding in its own right.  An attempt for which observed effects
           conflict -- one showing an effect, another none -- remains counted,
           since a later report of no effect does not undo an effect already
@@ -2111,15 +2137,15 @@ svg {
           Originating Grant is not evaluated, and could belong to any grant;
           for each grant it could take over its bound, the result is
           indeterminate rather than passed, so that citing an unresolvable
-          authority cannot place an attempt outside every total.<a href="#section-4.1.1-11" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-12">A total that exceeds the declared bound is a detectable finding.
+          authority cannot place an attempt outside every total.<a href="#section-4.1.1-13" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-14">A total that exceeds the declared bound is a detectable finding.
           Preventing the excess, within one Agent or across a delegation tree,
           is an enforcement matter (<a href="#scope" class="auto internal xref">Section 3</a>).  Which party holds
           the authoritative record of the total when Delegations under one
           Originating Grant cross trust domains is open
-          (<a href="#openissues" class="auto internal xref">Appendix B</a>).<a href="#section-4.1.1-12" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-13">This document records authorization state; it does not define how
-          authorization is granted, exchanged, or revoked.<a href="#section-4.1.1-13" class="pilcrow">¶</a></p>
+          (<a href="#openissues" class="auto internal xref">Appendix B</a>).<a href="#section-4.1.1-14" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-15">This document records authorization state; it does not define how
+          authorization is granted, exchanged, or revoked.<a href="#section-4.1.1-15" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="interactionid">
@@ -2518,6 +2544,19 @@ svg {
           positioned to read the affected surface directly (the tool's own
           response, the resource's own resulting state), not merely to relay
           what the Agent asserts about it.<a href="#section-4.4-2.2.1" class="pilcrow">¶</a></p>
+<p id="section-4.4-2.2.2">An observed-effect entry records when the observing party
+          received the confirmation, separately from when the entry was
+          committed.  Timeliness against the confirmation window
+          (<a href="#intent" class="auto internal xref">Section 4.1</a>), after any pause for buffering
+          (<a href="#producer" class="auto internal xref">Section 4.3</a>), is judged by receipt time, but only
+          where that time rests on evidence the producer cannot backdate: a
+          counterparty-signed confirmation carrying its own time, a registered
+          checkpoint that precedes the deadline, or an attested observer
+          distinct from the producer.  A confirmation first observed after the
+          deadline leaves the not-confirmed state in place and is appended to
+          it; nothing is inferred about whether or when the effect occurred.
+          Where receipt time cannot be established, timeliness is not
+          evaluated.<a href="#section-4.4-2.2.2" class="pilcrow">¶</a></p>
 </li>
         </ul>
 <p id="section-4.4-3">These <span class="bcp14">MAY</span> legitimately diverge without either being
@@ -2525,7 +2564,12 @@ svg {
         effect confirmation before timeout.  This is not an inconsistency to
         resolve; it is the case this split exists to surface rather than
         silently collapse into a single ambiguous "timeout."<a href="#section-4.4-3" class="pilcrow">¶</a></p>
-<p id="section-4.4-4">At a trigger point, entries are grouped into an
+<p id="section-4.4-4">Entries are never amended.  A later finding about earlier entries
+        -- for example, that outputs produced after a verification lapsed were
+        not re-validated -- is recorded as a new entry that references the
+        earlier ones.  The earlier entries, and the labels set on them
+        (<a href="#producer" class="auto internal xref">Section 4.3</a>), stay as they were.<a href="#section-4.4-4" class="pilcrow">¶</a></p>
+<p id="section-4.4-5">At a trigger point, entries are grouped into an
         <strong>Anchored Block</strong>: an entry-level chain within the
         session, plus a session-level root and signature.  The two layers
         <span class="bcp14">MUST</span> be constructed so that a party able to forge one
@@ -2534,7 +2578,7 @@ svg {
         the producer's control before the session-level signature is applied.
         An unkeyed hash chain with no such external commitment provides neither
         property; it detects accidental corruption, but not deliberate
-        rewriting by a party holding the session-level signing key.<a href="#section-4.4-4" class="pilcrow">¶</a></p>
+        rewriting by a party holding the session-level signing key.<a href="#section-4.4-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="trustfabric">
@@ -3161,7 +3205,7 @@ svg {
           the total consumed against a Cumulative Bound from recorded
           Authorization Transitions, dispatched attempts and observed effects,
           and reports status at dispatch and Accountable Role withdrawal
-          (<a href="#authstate" class="auto internal xref">Section 4.1.1</a>).  Eleven test vectors in JSON, each
+          (<a href="#authstate" class="auto internal xref">Section 4.1.1</a>).  Test vectors in JSON, each
           with the SHA-256 digest of its canonical (JCS) form and the results
           a conforming verifier reaches, so that implementations in other
           languages can compare results.<a href="#section-7.1-1.6" class="pilcrow">¶</a>
@@ -3507,6 +3551,10 @@ svg {
         <dd>
 <span class="refAuthor">Birkholz, H.</span>, <span class="refAuthor">Petrie, D. G.</span>, <span class="refAuthor">McCarthy-Howe, T.</span>, <span class="refAuthor">Rosenberg, J.</span>, and <span class="refAuthor">O. Steele</span>, <span class="refTitle">"An AI Agent Extension for Virtualized Conversations (vCon)"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-birkholz-vcon-ai-agent-extension-00</span>, <time datetime="2026-11-02" class="refDate">2 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-birkholz-vcon-ai-agent-extension-00">https://datatracker.ietf.org/doc/html/draft-birkholz-vcon-ai-agent-extension-00</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="VERIFICATION-LEASE">[VERIFICATION-LEASE]</dt>
+        <dd>
+<span class="refAuthor">Marinoni Moretto, F.</span>, <span class="refTitle">"Verification Lease: Renewing an AI Agent's Authority Only with Fresh Evidence of Correct Work"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-marinonimoretto-verification-lease-00</span>, <time datetime="2026-12-11" class="refDate">11 December 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-marinonimoretto-verification-lease-00">https://datatracker.ietf.org/doc/html/draft-marinonimoretto-verification-lease-00</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="WIMSE-ARCH">[WIMSE-ARCH]</dt>
       <dd>
 <span class="refAuthor">Salowey, J. A.</span>, <span class="refAuthor">Rosomakho, Y.</span>, and <span class="refAuthor">H. Tschofenig</span>, <span class="refTitle">"Workload Identity in a Multi System Environment (WIMSE) Architecture"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-wimse-arch-09</span>, <time datetime="2026-11-17" class="refDate">17 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-wimse-arch-09">https://datatracker.ietf.org/doc/html/draft-ietf-wimse-arch-09</a>&gt;</span>. </dd>
@@ -3838,6 +3886,25 @@ svg {
             <p id="appendix-C.1-1.3.1"><a href="#implstatus" class="auto internal xref">Section 7</a>: the reference verifier follows
           these rules and reports the policy it applied; the expected result
           of vector 11 changes from pass to indeterminate.<a href="#appendix-C.1-1.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="appendix-C.1-1.4">
+            <p id="appendix-C.1-1.4.1"><a href="#authstate" class="auto internal xref">Section 4.1.1</a>: a status established at dispatch
+          that shows authority lacking current evidence is recorded as such
+          and reported as a finding, not as not evaluated.  Overrides, manual
+          takeovers and capped continuations are Authorization Transitions.
+          A lapse of evidence of correct work is listed as a trigger, and a
+          triggering record is referenced by digest.  <span>[<a href="#VERIFICATION-LEASE" class="cite xref">VERIFICATION-LEASE</a>]</span>
+          cited.<a href="#appendix-C.1-1.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="appendix-C.1-1.5">
+            <p id="appendix-C.1-1.5.1"><a href="#eventlog" class="auto internal xref">Section 4.4</a>: observed effects record receipt
+          time separately from commit time, and timeliness is judged by a
+          receipt time the producer cannot backdate.  Later findings about
+          earlier entries are new entries; entries are never amended.<a href="#appendix-C.1-1.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="appendix-C.1-1.6">
+            <p id="appendix-C.1-1.6.1"><a href="#terminology" class="auto internal xref">Section 2</a>: "Verifier" defined, and
+          distinguished from other uses of the word.<a href="#appendix-C.1-1.6.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
