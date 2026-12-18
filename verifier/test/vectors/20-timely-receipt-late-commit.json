@@ -1,0 +1,71 @@
+{
+  "id": "20-timely-receipt-late-commit",
+  "description": "Independent receipt before the extended deadline passes even though the effect entry is committed later.",
+  "draft_section": "4.4",
+  "records": [
+    {
+      "type": "authority",
+      "id": "g1",
+      "parent": null,
+      "issued_by": "principal",
+      "at": "2026-12-08T09:00:00Z",
+      "bound": {
+        "unit": "count",
+        "limit": 1
+      }
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x1",
+      "authority": "g1",
+      "at": "2026-12-08T10:00:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "status-list",
+        "obtained_at": "2026-12-08T10:00:00Z"
+      },
+      "confirmation_window_seconds": 300
+    },
+    {
+      "type": "producer_buffering",
+      "from": "2026-12-08T10:02:00Z",
+      "to": "2026-12-08T10:04:00Z"
+    },
+    {
+      "type": "observed_effect",
+      "attempt": "x1",
+      "outcome": "effect",
+      "at": "2026-12-08T10:09:00Z",
+      "received_at": "2026-12-08T10:06:00Z",
+      "receipt_evidence": {
+        "kind": "attested_observer",
+        "ref": "af57eaf0c7b63ae939ff36bfd785b14ac2da5e8e376c66b2fbfa6b68fd961e27"
+      }
+    }
+  ],
+  "records_sha256": "e586696908611e06494fb4a8c7546f7ee82a66457cdd0abdff029ede9009c068",
+  "expected": {
+    "grants": [
+      {
+        "grant": "g1",
+        "total": 1,
+        "result": "pass",
+        "counted": [
+          "x1"
+        ],
+        "released": []
+      }
+    ],
+    "attempts": [
+      {
+        "attempt": "x1",
+        "grant": "g1",
+        "status_at_dispatch": "pass",
+        "accountable_role": "pass",
+        "timeliness": "pass",
+        "effective_deadline": "2026-12-08T10:07:00Z"
+      }
+    ],
+    "findings": []
+  }
+}
