@@ -4,8 +4,8 @@
 
 Individual Submission                                            T. Sato
 Internet-Draft                                            MyAuberge K.K.
-Intended status: Informational                          17 December 2026
-Expires: 20 June 2027
+Intended status: Informational                          18 December 2026
+Expires: 21 June 2027
 
 
    AI Audit Reference Architecture for Post-Hoc Agent Accountability
@@ -64,7 +64,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 20 June 2027.
+   This Internet-Draft will expire on 21 June 2027.
 
 Copyright Notice
 
@@ -854,12 +854,16 @@ Table of Contents
    it shows an action outside the record.  Where a Cumulative Bound is a
    spend and a counted attempt carries no amount, the total cannot be
    computed: the result is a failure if the known amounts alone already
-   exceed the bound, and not evaluated otherwise.  An attempt whose
-   authority cannot be resolved to an Originating Grant is not
-   evaluated, and could belong to any grant; for each grant it could
-   take over its bound, the result is indeterminate rather than passed,
-   so that citing an unresolvable authority cannot place an attempt
-   outside every total.
+   exceed the bound, and not evaluated otherwise.  An attempt released
+   by a confirmed absence of effect is not counted, so a missing amount
+   on it does not matter.  An attempt whose grant cannot be determined,
+   because an authority record in its chain is missing or the chain
+   loops, is not evaluated, and could belong to any grant; for each
+   grant it could take over its bound, the result is indeterminate
+   rather than passed, so that citing an unresolvable authority cannot
+   place an attempt outside every total.  An attempt whose chain
+   resolves fully but ends outside every Originating Grant is a finding
+   in its own right and is not weighed against any grant.
 
    A total that exceeds the declared bound is a detectable finding.
    Preventing the excess, within one Agent or across a delegation tree,
