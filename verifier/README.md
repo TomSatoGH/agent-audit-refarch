@@ -34,7 +34,7 @@ npm run digest -- test/vectors/05-automatic-reissue-does-not-reset.json
 | Status at dispatch: not established, too old, or obtained after dispatch, is `not_evaluated` | 09 |
 | Status established at dispatch but showing the authority without current evidence is a finding, `fail` | 18 |
 | Withdrawal of the Accountable Role is a transition of its own | 10 |
-| An unresolvable authority is `not_evaluated`; a grant it could take over its bound is `indeterminate` | 11 |
+| An attempt whose grant cannot be determined (missing authority or a cycle) is `not_evaluated`; a grant it could take over its bound is `indeterminate` | 11 |
 | An attempt stays counted while any observed effect shows an effect; a conflict is a finding | pending |
 | An observed effect with no recorded attempt is a finding | pending |
 | A missing amount under a spend bound is a finding; `fail` if the known amounts already exceed the bound, otherwise `not_evaluated` | pending |

@@ -802,11 +802,16 @@
           Cumulative Bound is a spend and a counted attempt carries no amount,
           the total cannot be computed: the result is a failure if the known
           amounts alone already exceed the bound, and not evaluated
-          otherwise.  An attempt whose authority cannot be resolved to an
-          Originating Grant is not evaluated, and could belong to any grant;
-          for each grant it could take over its bound, the result is
-          indeterminate rather than passed, so that citing an unresolvable
-          authority cannot place an attempt outside every total.</t>
+          otherwise.  An attempt released by a confirmed absence of effect is
+          not counted, so a missing amount on it does not matter.  An attempt
+          whose grant cannot be determined, because an authority record in its
+          chain is missing or the chain loops, is not evaluated, and could
+          belong to any grant; for each grant it could take over its bound,
+          the result is indeterminate rather than passed, so that citing an
+          unresolvable authority cannot place an attempt outside every total.
+          An attempt whose chain resolves fully but ends outside every
+          Originating Grant is a finding in its own right and is not weighed
+          against any grant.</t>
           <t>A total that exceeds the declared bound is a detectable finding.
           Preventing the excess, within one Agent or across a delegation tree,
           is an enforcement matter (<xref target="scope"/>).  Which party holds

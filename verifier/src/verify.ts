@@ -229,7 +229,12 @@ export function verify(records: RecordEntry[], options: Options = {}): Report {
     } else {
       role = res.result;
       findings.push({ ...res.finding, ref: at.id });
-      if (res.finding.kind === "unresolvable_authority") unresolved.push(at);
+      // Attempts whose grant cannot be determined -- a missing authority
+      // record or a cycle in the chain -- could belong to any grant.  A chain
+      // that resolves fully and ends outside every grant does not.
+      if (res.finding.kind === "unresolvable_authority" || res.finding.kind === "authority_cycle") {
+        unresolved.push(at);
+      }
     }
 
     attemptReports.push({
@@ -263,15 +268,17 @@ export function verify(records: RecordEntry[], options: Options = {}): Report {
     let firstOver: string | undefined;
     for (const a of list) {
       const rel = releasedAt(a.id);
-      const w = weight(a);
-      if (w === null) {
-        missing = missing ?? `amount missing on ${a.id}`;
-        findings.push({ kind: "amount_missing", ref: a.id });
-        continue;
-      }
       if (rel !== null) {
+        // Confirmed to have had no effect: not counted, so its amount
+        // does not matter.
         released.push(a.id);
       } else {
+        const w = weight(a);
+        if (w === null) {
+          missing = missing ?? `amount missing on ${a.id}`;
+          findings.push({ kind: "amount_missing", ref: a.id });
+          continue;
+        }
         counted.push(a.id);
         total += w;
         if (bound && total > bound.limit && firstOver === undefined) firstOver = a.id;
