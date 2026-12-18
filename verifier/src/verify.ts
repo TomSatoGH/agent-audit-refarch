@@ -56,7 +56,9 @@ export interface Finding {
     | "duplicate_id"
     | "status_after_dispatch"
     | "amount_missing"
-    | "dispatched_while_unverified";
+    | "dispatched_while_unverified"
+    | "dispatched_while_failed"
+    | "dispatched_under_override";
   ref: string;
   detail?: string;
 }
@@ -201,12 +203,28 @@ export function verify(records: RecordEntry[], options: Options = {}): Report {
       } else if (age > maxAge) {
         status = "not_evaluated";
         detail = `status obtained ${Math.round(age / 1000)}s before dispatch`;
-      } else if (s.state === "unverified") {
-        // Status was established, and it showed the authority without
-        // current supporting evidence: a finding, not a missing input.
-        status = "fail";
-        detail = `status established at dispatch: unverified (${s.source})`;
-        findings.push({ kind: "dispatched_while_unverified", ref: at.id });
+      } else if (s.state === "unverified" || s.state === "failed") {
+        // Status was established and showed the capability without standing.
+        // An override in force at dispatch, approved by a named person, is
+        // the intended way to act anyway: report the dispatch under it.
+        // Otherwise this is a finding, not a missing input.
+        const override = res.ok
+          ? res.chain
+              .map((id) => authorities.get(id)!)
+              .find((a) => a.issued_by === "override" && a.approved_by && time(a.at) <= dispatched)
+          : undefined;
+        if (override) {
+          status = "pass";
+          detail = `status ${s.state}; dispatched under override ${override.id} approved by ${override.approved_by}`;
+          findings.push({ kind: "dispatched_under_override", ref: at.id, detail: override.id });
+        } else {
+          status = "fail";
+          detail = `status established at dispatch: ${s.state} (${s.source})`;
+          findings.push({
+            kind: s.state === "failed" ? "dispatched_while_failed" : "dispatched_while_unverified",
+            ref: at.id,
+          });
+        }
       } else {
         status = "pass";
       }

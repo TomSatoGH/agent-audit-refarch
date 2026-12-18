@@ -1,0 +1,81 @@
+{
+  "id": "23-unverified-under-override",
+  "description": "Same UNVERIFIED status as vector 18, but the dispatch is made under an override approved by a named person: reported under the override, not as a fail.",
+  "draft_section": "4.1.1",
+  "records": [
+    {
+      "type": "authority",
+      "id": "g1",
+      "parent": null,
+      "issued_by": "principal",
+      "at": "2026-12-08T09:00:00Z",
+      "bound": {
+        "unit": "count",
+        "limit": 5
+      }
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x1",
+      "authority": "g1",
+      "at": "2026-12-08T09:01:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "verification-lease",
+        "obtained_at": "2026-12-08T09:01:00Z"
+      }
+    },
+    {
+      "type": "authority",
+      "id": "o1",
+      "parent": "g1",
+      "issued_by": "override",
+      "approved_by": "operations-lead",
+      "at": "2026-12-08T09:01:30Z"
+    },
+    {
+      "type": "dispatched_attempt",
+      "id": "x2",
+      "authority": "o1",
+      "at": "2026-12-08T09:02:00Z",
+      "status_at_dispatch": {
+        "established": true,
+        "source": "verification-lease",
+        "obtained_at": "2026-12-08T09:02:00Z",
+        "state": "unverified"
+      }
+    }
+  ],
+  "records_sha256": "f801e684d351b58c928d6d6e8d32a602e00d72121405ca0660d49e9fe2927e84",
+  "expected": {
+    "grants": [
+      {
+        "grant": "g1",
+        "total": 2,
+        "result": "pass",
+        "counted": [
+          "x1",
+          "x2"
+        ],
+        "released": []
+      }
+    ],
+    "attempts": [
+      {
+        "attempt": "x1",
+        "grant": "g1",
+        "status_at_dispatch": "pass",
+        "accountable_role": "pass"
+      },
+      {
+        "attempt": "x2",
+        "grant": "g1",
+        "status_at_dispatch": "pass",
+        "accountable_role": "pass"
+      }
+    ],
+    "findings": [
+      "dispatched_under_override:x2"
+    ]
+  }
+}

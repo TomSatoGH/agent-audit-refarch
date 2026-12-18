@@ -753,13 +753,21 @@
           (<xref target="verification"/>), never as passed.</t>
           <t>A status that was established can still show that authority was
           not in good standing.  Where the status relied on was obtained at
-          dispatch and showed the authority as lacking current supporting
-          evidence -- for example, a verification lease in its UNVERIFIED state
-          <xref target="VERIFICATION-LEASE"/> -- the record states that
-          established status with its source and time.  A verifier reports
-          the dispatch as a finding, not as not evaluated: someone checked,
-          and the evidence was not there.  Not evaluated is reserved for a
-          status that was never established.</t>
+          dispatch and showed the capability lacking standing -- for example,
+          the capability's lease in its UNVERIFIED state, with no current
+          passing record, or in its FAILED state, after a completed check went
+          against it <xref target="VERIFICATION-LEASE"/> -- the record states
+          that established status with its source and time.  A verifier
+          reports the dispatch as a finding, not as not evaluated: someone
+          checked, and the evidence was not there or went the other way.  Not
+          evaluated is reserved for a status that was never established.</t>
+          <t>Acting despite such a status can be intended.  Where an override
+          approved by a named person, or a takeover, was in force at dispatch
+          as an Authorization Transition, the verifier reports the dispatch
+          under that transition rather than as a finding against the status.
+          An action taken instead by a person, or by a rule-based fallback
+          path, is that party's action and not a dispatch under the
+          capability whose status had lapsed.</t>
           <t>Status obtained after dispatch does not establish the status at
           dispatch: a verifier reports it as not evaluated and records the
           later time as a finding.  How old a status may be and still count as
@@ -2371,8 +2379,10 @@
           these rules and reports the policy it applied; the expected result
           of vector 11 changes from pass to indeterminate.</t></li>
           <li><t><xref target="authstate"/>: a status established at dispatch
-          that shows authority lacking current evidence is recorded as such
-          and reported as a finding, not as not evaluated.  Overrides, manual
+          that shows a capability lacking standing (unverified or failed) is
+          recorded as such and reported as a finding, not as not evaluated,
+          unless an override or takeover was in force at dispatch, in which
+          case the dispatch is reported under it.  Overrides, manual
           takeovers and capped continuations are Authorization Transitions.
           A lapse of evidence of correct work is listed as a trigger, and a
           triggering record is referenced by digest.  <xref target="VERIFICATION-LEASE"/>

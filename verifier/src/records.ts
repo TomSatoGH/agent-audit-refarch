@@ -8,7 +8,8 @@ export type Issuer =
   | "principal" // the Principal itself
   | "accountable_role" // the Accountable Role of an organizational Principal
   | "standing_policy" // issued automatically, without a new grant
-  | "delegator"; // a Delegation from an Agent to another agent
+  | "delegator" // a Delegation from an Agent to another agent
+  | "override"; // an override approved by a named person; never a new grant
 
 /** A Cumulative Bound declared by a Mandate (Section 4.1.1). */
 export interface Bound {
@@ -33,6 +34,8 @@ export interface AuthorityRecord {
   bound?: Bound;
   /** For an organizational Principal (Section 4.1). */
   accountable_role?: string;
+  /** The person who approved an override.  Required for issued_by "override". */
+  approved_by?: string;
 }
 
 /** Withdrawal of the Accountable Role (Section 4.1.1). */
@@ -49,11 +52,12 @@ export type StatusAtDispatch =
       source: string;
       obtained_at: string;
       /**
-       * What the established status showed.  "unverified": the authority
-       * lacked current supporting evidence, for example a verification lease
-       * with no current passing record.  Absent means in good standing.
+       * What the established status showed.  "unverified": the capability
+       * had no current passing record, as in a verification lease in its
+       * UNVERIFIED state.  "failed": a completed check went against it.
+       * Absent means in good standing.
        */
-      state?: "current" | "unverified";
+      state?: "current" | "unverified" | "failed";
     }
   | { established: false };
 
