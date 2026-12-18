@@ -2084,22 +2084,30 @@ svg {
           (<a href="#verification" class="auto internal xref">Section 4.7</a>), never as passed.<a href="#section-4.1.1-8" class="pilcrow">¶</a></p>
 <p id="section-4.1.1-9">A status that was established can still show that authority was
           not in good standing.  Where the status relied on was obtained at
-          dispatch and showed the authority as lacking current supporting
-          evidence -- for example, a verification lease in its UNVERIFIED state
-          <span>[<a href="#VERIFICATION-LEASE" class="cite xref">VERIFICATION-LEASE</a>]</span> -- the record states that
-          established status with its source and time.  A verifier reports
-          the dispatch as a finding, not as not evaluated: someone checked,
-          and the evidence was not there.  Not evaluated is reserved for a
-          status that was never established.<a href="#section-4.1.1-9" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-10">Status obtained after dispatch does not establish the status at
+          dispatch and showed the capability lacking standing -- for example,
+          the capability's lease in its UNVERIFIED state, with no current
+          passing record, or in its FAILED state, after a completed check went
+          against it <span>[<a href="#VERIFICATION-LEASE" class="cite xref">VERIFICATION-LEASE</a>]</span> -- the record states
+          that established status with its source and time.  A verifier
+          reports the dispatch as a finding, not as not evaluated: someone
+          checked, and the evidence was not there or went the other way.  Not
+          evaluated is reserved for a status that was never established.<a href="#section-4.1.1-9" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-10">Acting despite such a status can be intended.  Where an override
+          approved by a named person, or a takeover, was in force at dispatch
+          as an Authorization Transition, the verifier reports the dispatch
+          under that transition rather than as a finding against the status.
+          An action taken instead by a person, or by a rule-based fallback
+          path, is that party's action and not a dispatch under the
+          capability whose status had lapsed.<a href="#section-4.1.1-10" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-11">Status obtained after dispatch does not establish the status at
           dispatch: a verifier reports it as not evaluated and records the
           later time as a finding.  How old a status may be and still count as
           established at dispatch is a declared value, set in the Mandate or
           in the verifier's published policy, and a verifier's report states
           the value it applied.  Otherwise two verifiers reading the same
           record could reach different results without either result showing
-          why.<a href="#section-4.1.1-10" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-11"><strong>Cumulative Bounds.</strong> Where a Mandate declares a
+          why.<a href="#section-4.1.1-11" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-12"><strong>Cumulative Bounds.</strong> Where a Mandate declares a
           Cumulative Bound <span>[<a href="#EAGF" class="cite xref">EAGF</a>]</span>, the Authority in Force includes the bound, its
           unit, and the total consumed under the Originating Grant.  A verifier
           computes that total from the recorded dispatched attempts and
@@ -2114,8 +2122,8 @@ svg {
           any number of actions inside one confirmation window.  Every
           Delegation and session deriving from the Originating Grant, including
           those held by sub-agents acting in parallel, counts against the same
-          total.<a href="#section-4.1.1-11" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-12">A Delegation, credential, or session issued automatically under
+          total.<a href="#section-4.1.1-12" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-13">A Delegation, credential, or session issued automatically under
           standing policy, without a new grant by the Principal or its
           Accountable Role, is an Authorization Transition, since it changes
           the authority in force, but it carries the running total forward
@@ -2123,8 +2131,8 @@ svg {
           Authorization Transition, starts a new total.  Otherwise, reissuing
           a credential on a schedule would reset the bound each time and
           remove it in effect.  <span>[<a href="#EAGF" class="cite xref">EAGF</a>]</span> states the same
-          rule.<a href="#section-4.1.1-12" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-13">Several record conditions affect the total, and each is a
+          rule.<a href="#section-4.1.1-13" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-14">Several record conditions affect the total, and each is a
           finding in its own right.  An attempt for which observed effects
           conflict -- one showing an effect, another none -- remains counted,
           since a later report of no effect does not undo an effect already
@@ -2142,15 +2150,15 @@ svg {
           unresolvable authority cannot place an attempt outside every total.
           An attempt whose chain resolves fully but ends outside every
           Originating Grant is a finding in its own right and is not weighed
-          against any grant.<a href="#section-4.1.1-13" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-14">A total that exceeds the declared bound is a detectable finding.
+          against any grant.<a href="#section-4.1.1-14" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-15">A total that exceeds the declared bound is a detectable finding.
           Preventing the excess, within one Agent or across a delegation tree,
           is an enforcement matter (<a href="#scope" class="auto internal xref">Section 3</a>).  Which party holds
           the authoritative record of the total when Delegations under one
           Originating Grant cross trust domains is open
-          (<a href="#openissues" class="auto internal xref">Appendix B</a>).<a href="#section-4.1.1-14" class="pilcrow">¶</a></p>
-<p id="section-4.1.1-15">This document records authorization state; it does not define how
-          authorization is granted, exchanged, or revoked.<a href="#section-4.1.1-15" class="pilcrow">¶</a></p>
+          (<a href="#openissues" class="auto internal xref">Appendix B</a>).<a href="#section-4.1.1-15" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-16">This document records authorization state; it does not define how
+          authorization is granted, exchanged, or revoked.<a href="#section-4.1.1-16" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="interactionid">
@@ -3894,8 +3902,10 @@ svg {
 </li>
           <li class="normal" id="appendix-C.1-1.4">
             <p id="appendix-C.1-1.4.1"><a href="#authstate" class="auto internal xref">Section 4.1.1</a>: a status established at dispatch
-          that shows authority lacking current evidence is recorded as such
-          and reported as a finding, not as not evaluated.  Overrides, manual
+          that shows a capability lacking standing (unverified or failed) is
+          recorded as such and reported as a finding, not as not evaluated,
+          unless an override or takeover was in force at dispatch, in which
+          case the dispatch is reported under it.  Overrides, manual
           takeovers and capped continuations are Authorization Transitions.
           A lapse of evidence of correct work is listed as a trigger, and a
           triggering record is referenced by digest.  <span>[<a href="#VERIFICATION-LEASE" class="cite xref">VERIFICATION-LEASE</a>]</span>
