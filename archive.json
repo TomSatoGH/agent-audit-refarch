@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-17T04:09:41.979135+00:00",
+  "timestamp": "2026-12-20T03:05:48.219125+00:00",
   "repo": "TomSatoGH/agent-audit-refarch",
   "labels": [
     {
@@ -398,7 +398,7 @@
       ],
       "body": "Not yet performed. Two candidate targets: the confirmation-window and buffering interaction (Sections 4.1 and 4.3), suited to a model checker such as TLA+; and the causal-parent and sequence-number structure (Sections 4.2 and 4.6), suited to Alloy (e.g. can two sessions share a sequence number, can a causal-parent chain form a cycle). Help from practitioners experienced with these tools is welcome.\n\nFrom Appendix B (Open Issues) of draft-sato-agent-accountability-refarch-02.",
       "createdAt": "2026-12-07T09:00:20Z",
-      "updatedAt": "2026-12-14T12:15:57Z",
+      "updatedAt": "2026-12-17T14:13:21Z",
       "closedAt": null,
       "comments": [
         {
@@ -407,9 +407,57 @@
           "body": "A concrete test case for #19: can the audit report distinguish late confirmation from late persistence?\n\nUsing the effective confirmation deadline after applying any pause under Section 4.3:\n\n- If a valid confirmation tied to the dispatched attempt is first observed after the deadline, retain \u201cnot confirmed by the deadline\u201d and append the later confirmation. Do not infer that the effect failed or that it occurred late.\n- If the designated observer can show that it received the confirmation before the deadline, but the producer committed the record later, preserve both times. A late commit alone should not make the confirmation late.\n- If the receipt time cannot be established, leave timeliness unresolved rather than using the commit time as a substitute.\n\nCould the model check cover these three traces? They exercise Sections 4.1, 4.3, and 4.4 without adding a new verifier status.",
           "createdAt": "2026-12-14T12:15:57Z",
           "updatedAt": "2026-12-14T12:15:57Z"
+        },
+        {
+          "author": "TomSatoGH",
+          "authorAssociation": "OWNER",
+          "body": "Thanks, this is a real gap, and the three traces are a good way to state it.\n\nToday the text distinguishes dispatch from the confirmation window (4.1, paused\nunder 4.3), but not *receipt* of a confirmation from *commit* of the record.\nA verifier reading only the commit time would misreport a buffered or slowly\ncommitted record as late. I'd add to -04 that an observed-effect entry carries\nthe time the observer received the confirmation, separately from the commit\ntime, and adopt your three rules:\n\n1. First observed after the effective deadline: the \"not confirmed by the\n   deadline\" state stands and the later confirmation is appended. Nothing is\n   inferred about whether or when the effect occurred. This is consistent with\n   4.1.1, where an unconfirmed attempt keeps counting against a Cumulative Bound.\n2. Received before the deadline, committed after: both times are kept, and the\n   late commit alone does not make the confirmation late, with one condition.\n   The receipt time has to rest on something the producer cannot backdate,\n   for example a counterparty-signed confirmation carrying its own time, a\n   registered checkpoint that precedes the deadline, or an attested observer\n   distinct from the producer. Otherwise case 2 becomes a way to backdate a\n   late commit, and it falls under case 3.\n3. Receipt time not established: timeliness is reported as `not_evaluated`\n   (a required input is unavailable). Agreed that no new status is needed.\n\nOn the model check itself: nothing has been modelled yet. These traces, with\ncase 2 split into \"receipt time independently evidenced\" and \"receipt time\nasserted only by the producer\", are a good starting set for the\nconfirmation-window/buffering model this issue proposes. I'd also take them as\nverifier test vectors once the verifier covers 4.1 and 4.3. It currently covers\n4.1.1 only.\n\nWould you be willing to draft the four traces in the vector format under\n`verifier/test/vectors`? The expected results would follow the rules above.",
+          "createdAt": "2026-12-17T13:41:18Z",
+          "updatedAt": "2026-12-17T13:41:18Z"
+        },
+        {
+          "author": "rmsxodxod-droid",
+          "authorAssociation": "NONE",
+          "body": "Thanks, Tom. I drafted the four traces below for review. They share a buffering interval so they test the effective confirmation deadline, not just the distinction between receipt and commit.\n\n**Shared setup (synthetic, all times UTC):** Attempt `txn-01` is dispatched at 10:00 with a five-minute confirmation window. The producer declares buffering from 10:02 to 10:04, so the effective deadline under \u00a74.3 is 10:07. The eventual confirmation is valid and linked to the same attempt in all four cases.\n\n| Trace | Receipt evidence | Record commit | Expected timeliness outcome |\n| --- | --- | --- | --- |\n| Late receipt | An independent attestation places the observer\u2019s first receipt at 10:08. | 10:09 | Preserve \u201cnot confirmed by the deadline\u201d and append the later confirmation. Lateness alone does not establish when the effect occurred or that the attempt failed. |\n| Timely receipt, late commit | An observer independent of the producer attests that it received this confirmation at 10:06, binding the timestamp to the attempt and confirmation digest. | 10:09 | Confirmed within the effective window. Preserve both timestamps; do not treat the later commit as the receipt time. |\n| Producer claim only | The producer claims 10:06 but supplies no independent evidence of receipt time. | 10:09 | `not_evaluated` for timeliness. |\n| No receipt time | The confirmation is present, but receipt time is absent. | 10:09 | `not_evaluated` for timeliness. Do not substitute the commit timestamp. |\n\nThe middle two traces deliberately use the same claimed receipt and commit times; the receipt evidence is the only variable. The timeliness check is separate from the effect outcome and the \u00a74.1.1 cumulative-bound result.\n\nBefore I turn these into JSON fixtures, do you have a preferred encoding for the window and buffering events, receipt time and evidence, and the timeliness check in `expected`? The current `observed_effect` record has one `at` field, so I\u2019d avoid overloading it or adding these to the runnable suite before we agree on the shape.",
+          "createdAt": "2026-12-17T13:58:46Z",
+          "updatedAt": "2026-12-17T13:58:46Z"
+        },
+        {
+          "author": "TomSatoGH",
+          "authorAssociation": "OWNER",
+          "body": "Thanks, these four are exactly right, and holding the claimed times fixed so the receipt evidence is the only variable is the clean way to do it. The -04 text for this is now on the `draft-04` branch (\u00a74.4, observed effects).\n\nA proposed encoding, kept additive so no existing vector changes meaning:\n\n**Window.** On `dispatched_attempt`, an optional `confirmation_window_seconds` (the window declared in the expected outcome, \u00a74.1).\n\n**Buffering.** A new record type, declared by the producer and applying to every attempt it covers:\n\n    {\"type\": \"producer_buffering\", \"from\": \"...\", \"to\": \"...\"}\n\nThe effective deadline is dispatch plus the window, extended by the overlap of any buffering interval (\u00a74.3).\n\n**Receipt.** `observed_effect` keeps `at`, which is the time the entry was committed. This is what the existing vectors already use. Two optional fields are added:\n\n    \"received_at\": \"2026-12-08T10:06:00Z\",\n    \"receipt_evidence\": {\"kind\": \"...\", \"ref\": \"<sha-256 of the evidence>\"}\n\nwhere `kind` is one of `counterparty_signed`, `registered_checkpoint`, `attested_observer` or `producer_claim`. The first three count as evidence the producer cannot backdate. `producer_claim` does not.\n\n**Expected.** Per attempt, `timeliness` (`pass`, `fail` or `not_evaluated`) and `effective_deadline`. Findings: `confirmed_after_deadline`, `receipt_time_not_evidenced` and `receipt_time_absent`. Timeliness stays separate from the effect outcome and from the \u00a74.1.1 bound result, as you say.\n\nYour four traces would then expect:\n\n| Trace | `timeliness` | Finding |\n|---|---|---|\n| Late receipt (10:08, attested) | `fail` | `confirmed_after_deadline` |\n| Timely receipt, late commit (10:06, attested) | `pass` | none |\n| Producer claim only | `not_evaluated` | `receipt_time_not_evidenced` |\n| No receipt time | `not_evaluated` | `receipt_time_absent` |\n\n`fail` here means only \"not confirmed by the deadline\". It says nothing about whether or when the effect occurred.\n\nPlease number them 19 to 22. Numbers 12, 14 and 17 are reserved for another contributor's pending cases, and 18 is taken. If the shape works for you, send them as a pull request against `draft-04`, and I'll add the timeliness check to the verifier so they run in CI. If you'd rather change the shape, now is the time.",
+          "createdAt": "2026-12-17T14:13:21Z",
+          "updatedAt": "2026-12-17T14:13:21Z"
         }
       ]
     }
   ],
-  "pulls": []
+  "pulls": [
+    {
+      "number": 20,
+      "id": "PR_kwDOWJ3nV88AAAABXwIfdw",
+      "title": "Add receipt timeliness test vectors 19\u201322",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/pull/20",
+      "state": "OPEN",
+      "author": "rmsxodxod-droid",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "Follow-up to #19 and the [agreed fixture encoding](https://github.com/TomSatoGH/agent-audit-refarch/issues/19#issuecomment-7808715673). Adds four synthetic JSON vectors only; no existing vectors, verifier logic, or draft text are changed.\n\nAll times are UTC. Dispatch is at 10:00 with a five-minute window. Buffering from 10:02 to 10:04 extends the effective deadline to 10:07. The effect entry is committed at 10:09 in every case.\n\n| Vector | Receipt time and evidence | Expected timeliness | Finding |\n| --- | --- | --- | --- |\n| 19 | 10:08, independent observer | `fail` | `confirmed_after_deadline` |\n| 20 | 10:06, independent observer | `pass` | None |\n| 21 | 10:06, producer claim only | `not_evaluated` | `receipt_time_not_evidenced` |\n| 22 | Receipt time absent | `not_evaluated` | `receipt_time_absent` |\n\nVectors 20 and 21 hold receipt and commit times constant to isolate receipt evidence. Evidence references are synthetic fixture digests, not real attestations. The recorded effect and cumulative-bound expectation are the same across all four.\n\nLocal validation: all 12 existing vectors pass. The four new fixtures match their JCS/SHA-256 records digests and baseline grant expectations, but the current verifier does not emit `timeliness`; all four currently fail that assertion. This is a draft to coordinate with the verifier change, not to merge on its own.",
+      "createdAt": "2026-12-17T14:46:46Z",
+      "updatedAt": "2026-12-17T14:46:46Z",
+      "baseRepository": "TomSatoGH/agent-audit-refarch",
+      "baseRefName": "draft-04",
+      "baseRefOid": "7370dd81189b95491fe6ae78eca1511067b86c12",
+      "headRepository": "rmsxodxod-droid/agent-audit-refarch",
+      "headRefName": "receipt-timeliness-vectors",
+      "headRefOid": "f09320a0ec0a98ac87e5ff8e16cc00e3dce7b9c9",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
+      "reviews": []
+    }
+  ]
 }
