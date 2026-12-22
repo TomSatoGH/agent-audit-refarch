@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-20T03:05:48.219125+00:00",
+  "timestamp": "2026-12-22T05:03:04.356777+00:00",
   "repo": "TomSatoGH/agent-audit-refarch",
   "labels": [
     {
@@ -57,6 +57,11 @@
       "name": "open-issue",
       "description": "Listed in the draft's Open Issues appendix",
       "color": "D4C5F9"
+    },
+    {
+      "name": "draft-04",
+      "description": "Planned for -04",
+      "color": "0E8A16"
     }
   ],
   "issues": [
@@ -430,6 +435,273 @@
           "updatedAt": "2026-12-17T14:13:21Z"
         }
       ]
+    },
+    {
+      "number": 21,
+      "id": "I_kwDOWJ3nV88AAAABqR-8cg",
+      "title": "Section 4.7: add stale as a verification outcome",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/21",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "draft-04"
+      ],
+      "body": "A check that ran against a record that has since been superseded should be reported as stale, never as a pass.\n\nMain case: a dispatch was checked against authority that a later Authorization Transition (Section 4.1.1) replaced. Example: authority in force at t1, revoked by an Authorization Transition at t2, dispatch at t3 checked against the t1 record. Expected result: stale, not verified.\n\nRaised by Brennan Zambo (AER-1) and matches Xinghua Zhao's NOT EVALUABLE vs STALE split, both in the AgentAccountability Slack #audit thread on -03.\n\nPlacement is tracked separately (see the issue on whether stale is its own outcome or a reason under not evaluated).",
+      "createdAt": "2026-12-20T05:12:34Z",
+      "updatedAt": "2026-12-20T05:12:34Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 22,
+      "id": "I_kwDOWJ3nV88AAAABqR_hmw",
+      "title": "Is stale its own outcome or a reason under not evaluated?",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/22",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue",
+        "draft-04"
+      ],
+      "body": "Two options:\n\n1. Stale is a top-level outcome in Section 4.7, next to not checked, absent and not evaluated.\n2. Stale is a reason under not evaluated. AER-1 wimse-mapping-03 does this: not_evaluated, with decision_reason_detail naming the stale authority record.\n\nOption 2 keeps the AER-1 mapping one-to-one. Option 1 makes stale visible without reading a detail field. Whichever is chosen, the AER-1 mapping should be stated explicitly so the two verifiers report the same thing.",
+      "createdAt": "2026-12-20T05:13:39Z",
+      "updatedAt": "2026-12-20T05:13:39Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 23,
+      "id": "I_kwDOWJ3nV88AAAABqR_iwQ",
+      "title": "Section 4.7: align the outcome vocabulary with AER-1",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/23",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "draft-04"
+      ],
+      "body": "Adopt one set of outcome words, kept separate and never collapsed into one boolean:\n\n- verified: the check ran and passed\n- verification failed: a recomputed value did not match\n- rejected: the record could not be fully evaluated (not a failure)\n- not checked: nobody ran the check\n- absent: what the check needs is not there\n- not evaluated: an input the decision needed could not be established\n- stale: the check ran against a record that has since been superseded\n\nAlso adopt the split between denied and not_evaluated from AER-1 wimse-mapping-03.\n\nRejected and not checked currently have no named outcome in -03.",
+      "createdAt": "2026-12-20T05:13:41Z",
+      "updatedAt": "2026-12-20T05:13:41Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 24,
+      "id": "I_kwDOWJ3nV88AAAABqR_joQ",
+      "title": "Section 4.7: split not evaluated into not-yet-obtained and not evaluable",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/24",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "draft-04"
+      ],
+      "body": "\"Not evaluated\" currently covers two different situations:\n\n- The fact exists but the verifier has not obtained it yet (late record, unreachable log). Waiting or re-fetching can settle it.\n- The fact was never recorded. No re-check can settle it, so the report should say so permanently (NOT EVALUABLE) instead of leaving it open.\n\nExample (Mikhail Sergeev, #audit): two paths A and B each number their own attempts 1 and 2. The log shows two arrivals but does not bind attempt number to path. \"Did the first attempt on A deliver?\" is not evaluable if the log is complete, and only not-yet-obtained if the log may still be partial.",
+      "createdAt": "2026-12-20T05:13:43Z",
+      "updatedAt": "2026-12-21T01:59:53Z",
+      "closedAt": null,
+      "comments": [
+        {
+          "author": "MikhailSergeev369",
+          "authorAssociation": "NONE",
+          "body": "Thanks, Tom. Could \u00a74.7 keep the existing check result and say separately what is known about the missing input?\n\nIn [three synthetic histories](https://github.com/WEXP-dev/wexp-interop/blob/5268b46c336ee52a0ac540bef7c38b531db6075f/docs/reviews/attest-wit-004-v1.1/REPORT.md), C2, C3 and C7, the first review gave the auditor exactly the same evidence. A complete search of S1 found no retained original. A separate catalogue showed that the record had been created. In C2 the original arrived late. In C7 a copy was recovered from another store. In C3 the only copy had been deleted.\n\nKnowing that the record once existed did not tell the auditor whether another search would help.\n\nI suggest adding this after the paragraph on missing facts.\n\n*When a required input is unavailable and its production matters, state whether the evidence supports prior creation, supports non-production by a specified producer within a stated scope and interval, or leaves production undetermined. Identify the grounds for that conclusion, including capture and retention coverage, assumptions and applicable alternative sources. If later evidence changes the assessment, preserve the earlier result and its basis.*\n\nThe [proposed AUDIT text in \u00a73.3](https://github.com/MikhailSergeev369/draft-audit-task-requirements/blob/4943bb905b620c48254047641a585683d995a205/review/editor-copy.md#coverage-and-effective-coverage) also distinguishes a recovered original from a new retrospective account. How would you scope a permanent gap if another source could still establish the same fact?\n\nAI-assisted | Principal: Mikhail Sergeev",
+          "createdAt": "2026-12-21T01:59:53Z",
+          "updatedAt": "2026-12-21T01:59:53Z"
+        }
+      ]
+    },
+    {
+      "number": 25,
+      "id": "I_kwDOWJ3nV88AAAABqR_kgg",
+      "title": "Section 4.7: report record integrity separately from the dispatch outcome",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/25",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "draft-04"
+      ],
+      "body": "A record can verify as a record (its bytes are unchanged) while the dispatch it records reads stale or not evaluated. These are two separate results and must not be merged.\n\nRelated point: a receipt proves the saved result was not changed. It does not prove which attempt produced it when the path-to-attempt binding is missing.",
+      "createdAt": "2026-12-20T05:13:44Z",
+      "updatedAt": "2026-12-20T05:13:44Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 26,
+      "id": "I_kwDOWJ3nV88AAAABqR_ldQ",
+      "title": "Section 4.1.1: name authority states (in force, received, available, used)?",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/26",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "open-issue",
+        "draft-04"
+      ],
+      "body": "AER-1 splits authority into four states, each on its own record: in force, received, available and used. This separates \"the mandate existed\" from \"the agent actually had it when it acted\".\n\n-03 has Authorization Transition entries only. Decide whether -04 names these states, and if so, who produces the \"in force\" record when the authority source is not the tool.",
+      "createdAt": "2026-12-20T05:13:46Z",
+      "updatedAt": "2026-12-20T05:13:46Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 27,
+      "id": "I_kwDOWJ3nV88AAAABqR_mRw",
+      "title": "Status at dispatch must be inside committed content",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/27",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "draft-04"
+      ],
+      "body": "Status at dispatch (whether authority status was established, from which source and when) must sit inside the integrity-protected content of the record, not in producer-asserted context outside the hash.\n\nIn AER-1 terms: it belongs in committed metadata as a mapping-level member next to decision_reason, not in execution_context. execution_context is outside the metadata hash (AER-1 Section 3.2), so anyone holding the receipt can change or drop it without any verification outcome moving.\n\n-04 should state the requirement in RefArch's own terms so it holds for any entry encoding.",
+      "createdAt": "2026-12-20T05:13:48Z",
+      "updatedAt": "2026-12-20T05:13:48Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 28,
+      "id": "I_kwDOWJ3nV88AAAABqR_nEA",
+      "title": "Declared scope must cover records that cross-record claims depend on",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/28",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "draft-04"
+      ],
+      "body": "Tightens the existing open issue on evasion through record types left out of the declared scope.\n\nIf a claim depends on a record (for example a handoff record binding path to attempt number) and that record type is outside the declared scope, the gap is invisible: the verifier cannot tell that the binding fact was never recorded.\n\nProposal: the declared scope MUST include every record type that a cross-path or cross-record claim depends on, and the Record Producer must write such binding facts when the event happens, since a verifier cannot add them later.",
+      "createdAt": "2026-12-20T05:13:49Z",
+      "updatedAt": "2026-12-21T01:59:54Z",
+      "closedAt": null,
+      "comments": [
+        {
+          "author": "TomSatoGH",
+          "authorAssociation": "OWNER",
+          "body": "Narrows #16 (declared-scope evasion) to records that cross-record claims depend on.",
+          "createdAt": "2026-12-20T05:15:19Z",
+          "updatedAt": "2026-12-20T05:15:19Z"
+        },
+        {
+          "author": "MikhailSergeev369",
+          "authorAssociation": "NONE",
+          "body": "Thanks, Tom. Could \u00a74.7 ask the producer to identify the links each check needs as well as the record types?\n\nIn [the two-path example](https://github.com/WEXP-dev/wexp-interop/blob/4934d53fdda75cab7a83918d437b1bc9830ec1eb/docs/reviews/attest-wit-002/README.md), A1 + B2 and A2 + B1 both produced two arrivals at the same local file slot. Each path appeared once and each attempt number appeared once. Only the first history included a handoff by attempt 1 on path A.\n\nI suggest the following wording for Coverage.\n\n*For a claim that depends on several records, identify the records, relations, observation points and identity scopes needed by the chosen check. Include those dependencies in the declared scope and capture the necessary links when the events occur. Compare the declared scope with the evidence of actual capture and retention. Report each gap against the check that depends on it. If another evidence path supports that check, identify the basis for relying on it.*\n\nThe [proposed AUDIT example in \u00a74.1](https://github.com/MikhailSergeev369/draft-audit-task-requirements/blob/4943bb905b620c48254047641a585683d995a205/review/editor-copy.md#authorized-invoked-or-effected) allows other ways to establish the link. RefArch still requires independently held counterparty evidence for Coverage. For example, [case C6](https://github.com/WEXP-dev/wexp-interop/blob/5268b46c336ee52a0ac540bef7c38b531db6075f/docs/reviews/attest-wit-004-v1.1/REPORT.md) assumes a trusted monitor for one producer and interval. It supplies no independently held counterparty record.\n\nAI-assisted | Principal: Mikhail Sergeev",
+          "createdAt": "2026-12-21T01:59:54Z",
+          "updatedAt": "2026-12-21T01:59:54Z"
+        }
+      ]
+    },
+    {
+      "number": 29,
+      "id": "I_kwDOWJ3nV88AAAABqR_n6g",
+      "title": "Commitment-only SCITT carriage: pin the digest construction",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/29",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "draft-04"
+      ],
+      "body": "RefArch registers only salted commitments with the transparency service. Brennan Zambo agreed to take a commitment-only SCITT carriage as a named AER-1 profile (salted digest over metadata_hash and output_hash), separate from the full-receipt carriage.\n\nWhat -04 needs on the RefArch side:\n\n- Pin the digest construction byte for byte: salt, ordering, encoding. Otherwise two honest implementations compute two different digests.\n- Until the salt is opened to the verifier, the registration reads not checked, never verified.\n- Once opened, the verifier recomputes both hashes from the receipt itself and compares.\n- Fresh salt per record, so the digest never works as a matching value across records.",
+      "createdAt": "2026-12-20T05:13:51Z",
+      "updatedAt": "2026-12-20T05:13:51Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 30,
+      "id": "I_kwDOWJ3nV88AAAABqR_o1g",
+      "title": "Joint test vectors for tail truncation",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/30",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "draft-04"
+      ],
+      "body": "Both RefArch and AER-1 leave truncation of the end of the log open. Build joint vectors against AER-1's Section 7.3 commitment: a log with its tail removed, and the result each verifier reports.",
+      "createdAt": "2026-12-20T05:13:52Z",
+      "updatedAt": "2026-12-20T05:13:52Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 31,
+      "id": "I_kwDOWJ3nV88AAAABqR_p1Q",
+      "title": "Add stale test vectors to verifier/",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/31",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "draft-04"
+      ],
+      "body": "Add the stale case to the reference verifier's vectors:\n\n- stale: authority in force at t1, Authorization Transition revoking it at t2, dispatch at t3 checked against the t1 record. Expected: stale, not verified.\n- control: same timeline, dispatch checked against current authority. Expected: verified.\n- not evaluated: authority status could not be established at dispatch.\n\nBrennan Zambo will run the vectors cold against AER-1 and report the first differing field (#interop-calls).",
+      "createdAt": "2026-12-20T05:13:54Z",
+      "updatedAt": "2026-12-20T05:32:56Z",
+      "closedAt": null,
+      "comments": [
+        {
+          "author": "zambodotdev",
+          "authorAssociation": "NONE",
+          "body": "Cold run accepted, and attempted. The stale vectors are not in the repo yet, so there is nothing to run. Checked first-hand just now:\n\n- main at 97df38b: verifier/test/vectors/ carries vectors 01 to 11.\n- draft-04 branch at 199cbd9: adds 18 (status-established-unverified) and 23 (unverified-under-override).\n- Open PR #20 adds 19 to 22 (receipt timeliness).\n- The word stale appears nowhere in the draft text, the verifier source, or the test harness on either branch.\n\nNone of those is the case this issue describes: authority in force at t1, an Authorization Transition revoking it at t2, dispatch at t3 checked against the t1 record, expected stale and not verified, plus the control checked against current authority and the not evaluated case.\n\nAs soon as the three cases land as files in verifier/test/vectors/ (the harness picks up every .json in that directory), I will run them cold against AER-1 (kit 1.6.2, corpus 144 vectors / 147 checks, digest sha256:90adb2fa49d6c5552c3884b18b34f66d1a00ec31414e551c5b7357276903b05d) and post the per-vector result here, with the first differing field on any mismatch. Nothing is waiting on the AER-1 side.\n\nBrennan Zambo (AER-1)\n",
+          "createdAt": "2026-12-20T05:32:56Z",
+          "updatedAt": "2026-12-20T05:32:56Z"
+        }
+      ]
+    },
+    {
+      "number": 32,
+      "id": "I_kwDOWJ3nV88AAAABqR_q4g",
+      "title": "References: cite AIMS and name AER-1 as an example entry encoding",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/32",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "draft-04"
+      ],
+      "body": "- Cite AIMS (draft-klrc-aiagent-auth, now a WIMSE working group document). -03 does not cite it.\n- Name AER-1 (draft-zambo-aer1, plus draft-zambo-aer1-wimse-mapping) as an example encoding for single per-call entries inside an Anchored Block. AER-1 is the per-call record; RefArch is the per-session accountability record above it. Signature, audience binding and mandate reference are RefArch's, not claims the receipt makes for itself.",
+      "createdAt": "2026-12-20T05:13:56Z",
+      "updatedAt": "2026-12-20T05:13:56Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 33,
+      "id": "I_kwDOWJ3nV88AAAABqR_r1w",
+      "title": "Informative appendix: EU AI Act harmonised standards assumption register",
+      "url": "https://github.com/TomSatoGH/agent-audit-refarch/issues/33",
+      "state": "OPEN",
+      "author": "TomSatoGH",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "draft-04"
+      ],
+      "body": "Add an informative appendix on alignment with the EU AI Act harmonised standards (logging, transparency, human oversight).\n\nBecause the logging standard text is not public, frame it as an assumption register (A1 to A10): each assumption about what the standard will require, and which RefArch stage or record addresses it.",
+      "createdAt": "2026-12-20T05:13:57Z",
+      "updatedAt": "2026-12-20T05:13:57Z",
+      "closedAt": null,
+      "comments": []
     }
   ],
   "pulls": [
